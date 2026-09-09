@@ -1,9 +1,9 @@
 # DataParse — Project Progress Log
 
 > **Last Updated:** 2026-09-09  
-> **Current Phase:** Week 1 — Environment & Scaffolding ✅ COMPLETE  
-> **Current Step:** Ready for Week 2 — Database Models & Alembic Migrations  
-> **Total Hours Logged:** ~1 hr
+> **Current Phase:** Week 2 — Database Models & Alembic Migrations ✅ COMPLETE  
+> **Current Step:** Ready for Week 3 — FastAPI Core Endpoints & File Storage  
+> **Total Hours Logged:** ~2 hrs
 
 ---
 
@@ -36,6 +36,33 @@
 **Blockers:** None  
 **Next action:** Write SQLAlchemy 2.0 models — Vendor, Document, LineItem, AuditLog (Step 2.1)
 
+### Session 2 — 2026-09-09
+**Duration:** ~1 hr (models + migrations + schemas)  
+**What we did:**
+- [x] Created `backend/app/core/config.py` — pydantic-settings config with .env loading
+- [x] Created `backend/app/core/database.py` — SQLAlchemy 2.0 engine, session factory, WAL mode for SQLite, `get_db` FastAPI dependency
+- [x] Wrote all 4 ORM models matching spec schema:
+  - `Vendor`: 5 columns (vendor_id, name, tax_id, template_vector_id, created_at)
+  - `Document`: 19 columns (all financial fields as Decimal, file_hash for dedup, processing_path)
+  - `LineItem`: 10 columns (bbox_coordinates as JSON for SQLite compat)
+  - `AuditLog`: 7 columns (immutable correction trail)
+- [x] Initialized Alembic with autogenerate wired to Base.metadata
+- [x] Generated + applied initial migration (revision d28d89610977)
+- [x] Verified all 4 tables created in SQLite with correct column counts
+- [x] Created 7 Pydantic V2 schemas: VendorCreate, VendorResponse, DocumentUploadResponse, DocumentResponse, DocumentListResponse, DocumentStatusResponse, LineItemResponse
+- [x] Verified schema validation with test data
+- [x] Git commit: 17 files changed, 853 insertions
+
+**Decisions made:**
+- UUIDs stored as String(36) for SQLite compatibility (auto-migrates to PostgreSQL UUID type via Alembic)
+- bbox_coordinates stored as JSON array instead of PostgreSQL INTEGER[] (SQLite compat)
+- Added `file_hash` column (not in spec) for hash-based deduplication
+- Added `processing_path` column to track FAST_PATH_TEMPLATE vs SLOW_PATH_VLM
+- SQLite WAL mode enabled for better concurrent access
+
+**Blockers:** None  
+**Next action:** Build FastAPI upload endpoint with file validation (Step 3.1)
+
 ---
 
 ## Completed Steps
@@ -45,9 +72,9 @@
 | 1 | 1.1 | Create project directory tree | ✅ Done | 2026-09-09 |
 | 1 | 1.2 | Create `.venv`, install core deps | ✅ Done | 2026-09-09 |
 | 1 | 1.3 | `pyproject.toml`, `.gitignore`, git init | ✅ Done | 2026-09-09 |
-| 2 | 2.1 | SQLAlchemy models | ⬜ Not started | — |
-| 2 | 2.2 | Alembic config + initial migration | ⬜ Not started | — |
-| 2 | 2.3 | Pydantic V2 schemas | ⬜ Not started | — |
+| 2 | 2.1 | SQLAlchemy models | ✅ Done | 2026-09-09 |
+| 2 | 2.2 | Alembic config + initial migration | ✅ Done | 2026-09-09 |
+| 2 | 2.3 | Pydantic V2 schemas | ✅ Done | 2026-09-09 |
 | 3 | 3.1 | Document upload endpoint | ⬜ Not started | — |
 | 3 | 3.2 | Local file storage adapter | ⬜ Not started | — |
 | 3 | 3.3 | GET endpoints (detail + list) | ⬜ Not started | — |
