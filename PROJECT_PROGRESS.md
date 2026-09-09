@@ -1,31 +1,40 @@
 # DataParse — Project Progress Log
 
 > **Last Updated:** 2026-09-09  
-> **Current Phase:** Week 1 — Environment & Scaffolding  
-> **Current Step:** 1.1 (Directory structure creation)  
-> **Total Hours Logged:** 0 hrs
+> **Current Phase:** Week 1 — Environment & Scaffolding ✅ COMPLETE  
+> **Current Step:** Ready for Week 2 — Database Models & Alembic Migrations  
+> **Total Hours Logged:** ~1 hr
 
 ---
 
 ## Session History
 
 ### Session 1 — 2026-09-09
-**Duration:** ~30 min (planning session)  
+**Duration:** ~1 hr (planning + scaffolding)  
 **What we did:**
 - [x] Read and analyzed `DataParse_Project_Specification_gemini.md`
 - [x] Created the complete 14-week part-time execution roadmap
-- [x] Defined the full project directory structure
+- [x] Defined the full project directory structure (59 files across all modules)
 - [x] Created all placeholder files and `__init__.py` modules
+- [x] Created `.venv` with Python 3.11.15, upgraded pip to 26.2.1
+- [x] Installed 47 packages: FastAPI 0.115.12, SQLAlchemy 2.0.41, Alembic 1.16.1, Celery 5.5.3, Pydantic 2.11.4, Redis 5.2.1, Uvicorn 0.34.3, pytest 8.4.1, httpx 0.28.1, aiofiles 24.1.0
+- [x] Froze `requirements.txt` (47 pinned dependencies)
+- [x] Created `pyproject.toml` (pytest + ruff config), `.gitignore`, `.env.example`, `.env`
+- [x] Initialized git repo, first commit (59 files, 644 insertions)
+- [x] Verified all core imports successful
 - [x] Created this progress log (`PROJECT_PROGRESS.md`)
 
 **Decisions made:**
 - Using SQLite for local dev (PostgreSQL deferred to deployment)
 - Using Gemini 2.5 Pro API for VLM slow path (no self-hosted Qwen2-VL — no NVIDIA GPU)
+- Gemini API setup deferred to Week 8
+- Node.js 18+ already installed (confirmed by user)
 - Using sentence-transformers or LayoutLMv3 feature extractor for layout embeddings (CPU-friendly)
 - Full HITL canvas editing, enterprise exports, Docker orchestration deferred to post-MVP
+- Fixed redis version conflict: kombu caps redis at ≤5.2.1, so installed redis 5.2.1 (not 6.x)
 
 **Blockers:** None  
-**Next action:** Create `.venv` virtual environment and install core dependencies (Step 1.2)
+**Next action:** Write SQLAlchemy 2.0 models — Vendor, Document, LineItem, AuditLog (Step 2.1)
 
 ---
 
@@ -34,8 +43,8 @@
 | Week | Step | Description | Status | Date |
 |------|------|-------------|--------|------|
 | 1 | 1.1 | Create project directory tree | ✅ Done | 2026-09-09 |
-| 1 | 1.2 | Create `.venv`, install core deps | ⬜ Not started | — |
-| 1 | 1.3 | `pyproject.toml`, `.gitignore`, git init | ⬜ Not started | — |
+| 1 | 1.2 | Create `.venv`, install core deps | ✅ Done | 2026-09-09 |
+| 1 | 1.3 | `pyproject.toml`, `.gitignore`, git init | ✅ Done | 2026-09-09 |
 | 2 | 2.1 | SQLAlchemy models | ⬜ Not started | — |
 | 2 | 2.2 | Alembic config + initial migration | ⬜ Not started | — |
 | 2 | 2.3 | Pydantic V2 schemas | ⬜ Not started | — |
