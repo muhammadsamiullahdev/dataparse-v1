@@ -1,0 +1,122 @@
+# DataParse — Project Progress Log
+
+> **Last Updated:** 2026-09-09  
+> **Current Phase:** Week 1 — Environment & Scaffolding  
+> **Current Step:** 1.1 (Directory structure creation)  
+> **Total Hours Logged:** 0 hrs
+
+---
+
+## Session History
+
+### Session 1 — 2026-09-09
+**Duration:** ~30 min (planning session)  
+**What we did:**
+- [x] Read and analyzed `DataParse_Project_Specification_gemini.md`
+- [x] Created the complete 14-week part-time execution roadmap
+- [x] Defined the full project directory structure
+- [x] Created all placeholder files and `__init__.py` modules
+- [x] Created this progress log (`PROJECT_PROGRESS.md`)
+
+**Decisions made:**
+- Using SQLite for local dev (PostgreSQL deferred to deployment)
+- Using Gemini 2.5 Pro API for VLM slow path (no self-hosted Qwen2-VL — no NVIDIA GPU)
+- Using sentence-transformers or LayoutLMv3 feature extractor for layout embeddings (CPU-friendly)
+- Full HITL canvas editing, enterprise exports, Docker orchestration deferred to post-MVP
+
+**Blockers:** None  
+**Next action:** Create `.venv` virtual environment and install core dependencies (Step 1.2)
+
+---
+
+## Completed Steps
+
+| Week | Step | Description | Status | Date |
+|------|------|-------------|--------|------|
+| 1 | 1.1 | Create project directory tree | ✅ Done | 2026-09-09 |
+| 1 | 1.2 | Create `.venv`, install core deps | ⬜ Not started | — |
+| 1 | 1.3 | `pyproject.toml`, `.gitignore`, git init | ⬜ Not started | — |
+| 2 | 2.1 | SQLAlchemy models | ⬜ Not started | — |
+| 2 | 2.2 | Alembic config + initial migration | ⬜ Not started | — |
+| 2 | 2.3 | Pydantic V2 schemas | ⬜ Not started | — |
+| 3 | 3.1 | Document upload endpoint | ⬜ Not started | — |
+| 3 | 3.2 | Local file storage adapter | ⬜ Not started | — |
+| 3 | 3.3 | GET endpoints (detail + list) | ⬜ Not started | — |
+| 3 | 3.4 | End-to-end upload verification | ⬜ Not started | — |
+| 4 | 4.1 | Redis + Celery setup | ⬜ Not started | — |
+| 4 | 4.2 | `process_document` task skeleton | ⬜ Not started | — |
+| 4 | 4.3 | Status polling/WebSocket endpoint | ⬜ Not started | — |
+| 5 | 5.1 | Download SROIE + CORD datasets | ⬜ Not started | — |
+| 5 | 5.2 | PaddleOCR M1 setup + test | ⬜ Not started | — |
+| 5 | 5.3 | Wire OCR into Celery task | ⬜ Not started | — |
+| 6 | 6.1 | Spatial layout data model | ⬜ Not started | — |
+| 6 | 6.2 | Table detection heuristics | ⬜ Not started | — |
+| 6 | 6.3 | JSON extraction pipeline | ⬜ Not started | — |
+| 7 | 7.1 | 3-Way Financial Match engine | ⬜ Not started | — |
+| 7 | 7.2 | Confidence routing logic | ⬜ Not started | — |
+| 7 | 7.3 | Math engine unit tests | ⬜ Not started | — |
+| 8 | 8.1 | Gemini API + instructor setup | ⬜ Not started | — |
+| 8 | 8.2 | Slow-path extraction pipeline | ⬜ Not started | — |
+| 8 | 8.3 | Wire VLM into Celery routing | ⬜ Not started | — |
+| 9 | 9.1 | Qdrant setup | ⬜ Not started | — |
+| 9 | 9.2 | Layout embedding generation | ⬜ Not started | — |
+| 9 | 9.3 | Similarity routing implementation | ⬜ Not started | — |
+| 10 | 10.1 | Template caching loop | ⬜ Not started | — |
+| 10 | 10.2 | Error handling + retries | ⬜ Not started | — |
+| 10 | 10.3 | Pipeline benchmark (50 receipts) | ⬜ Not started | — |
+| 11 | 11.1 | Next.js 14 scaffold | ⬜ Not started | — |
+| 11 | 11.2 | Upload page with dropzone | ⬜ Not started | — |
+| 11 | 11.3 | Document list/dashboard | ⬜ Not started | — |
+| 12 | 12.1 | Split-screen document viewer | ⬜ Not started | — |
+| 12 | 12.2 | Bounding box overlays | ⬜ Not started | — |
+| 12 | 12.3 | Financial summary display | ⬜ Not started | — |
+| 13 | 13.1 | JSON/CSV export endpoints | ⬜ Not started | — |
+| 13 | 13.2 | Excel export with openpyxl | ⬜ Not started | — |
+| 13 | 13.3 | End-to-end integration test | ⬜ Not started | — |
+| 14 | 14.1 | Full benchmark on SROIE + CORD | ⬜ Not started | — |
+| 14 | 14.2 | API documentation | ⬜ Not started | — |
+| 14 | 14.3 | Demo script/walkthrough | ⬜ Not started | — |
+| 14 | 14.4 | Final cleanup + README | ⬜ Not started | — |
+
+---
+
+## Datasets
+
+| Dataset | Size | Location | Status |
+|---------|------|----------|--------|
+| SROIE (ICDAR 2019) | ~1,000 receipt images | `data/datasets/sroie/` | ⬜ Not downloaded |
+| CORD v2 (Naver CLOVA) | ~11,000 receipt images | `data/datasets/cord/` | ⬜ Not downloaded |
+
+---
+
+## Environment
+
+| Component | Status | Notes |
+|-----------|--------|-------|
+| Python 3.11+ | ⬜ TBD | Check with `python3 --version` |
+| `.venv` virtual environment | ⬜ Not created | — |
+| Core Python dependencies | ⬜ Not installed | — |
+| Redis | ⬜ Not installed | Needed for Week 4 |
+| Node.js 18+ | ⬜ TBD | Needed for Week 11 |
+| Qdrant | ⬜ Not installed | Needed for Week 9 |
+
+---
+
+## Key Architecture Decisions
+
+| Decision | Choice | Rationale |
+|----------|--------|-----------|
+| Dev database | SQLite | Avoid Docker/PostgreSQL setup; swap via Alembic later |
+| VLM path | Gemini 2.5 Pro API | No NVIDIA GPU available; API-based inference |
+| Layout embeddings | sentence-transformers / LayoutLMv3 (CPU) | M1 CPU-compatible; GPU optional |
+| File storage (dev) | Local filesystem | MinIO/S3 adapter interface for prod swap |
+| Self-hosted Qwen2-VL | Deferred (post-MVP) | Requires NVIDIA GPU |
+| HITL bbox editing | Deferred (post-MVP) | Read-only bbox overlay in MVP |
+
+---
+
+## Blockers & Issues
+
+| # | Issue | Status | Resolution |
+|---|-------|--------|------------|
+| — | None yet | — | — |
