@@ -90,6 +90,11 @@ async def upload_document(
     db.commit()
     db.refresh(doc)
 
+    # --- Dispatch async processing task ---
+    from backend.app.tasks.process_document import process_document
+
+    process_document.delay(doc.document_id)
+
     return DocumentUploadResponse(
         document_id=doc.document_id,
         file_name=doc.file_name,

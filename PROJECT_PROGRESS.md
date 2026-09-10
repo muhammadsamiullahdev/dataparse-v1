@@ -1,9 +1,9 @@
 # DataParse — Project Progress Log
 
-> **Last Updated:** 2026-09-09  
-> **Current Phase:** Week 2 — Database Models & Alembic Migrations ✅ COMPLETE  
-> **Current Step:** Ready for Week 3 — FastAPI Core Endpoints & File Storage  
-> **Total Hours Logged:** ~2 hrs
+> **Last Updated:** 2026-09-10  
+> **Current Phase:** Week 3 — FastAPI Core Endpoints & File Storage ✅ COMPLETE  
+> **Current Step:** Ready for Week 4 — Celery Task Queue & Async Pipeline  
+> **Total Hours Logged:** ~3 hrs
 
 ---
 
@@ -63,6 +63,34 @@
 **Blockers:** None  
 **Next action:** Build FastAPI upload endpoint with file validation (Step 3.1)
 
+### Session 3 — 2026-09-10
+**Duration:** ~1 hr (endpoints + storage + E2E tests)  
+**What we did:**
+- [x] Built `backend/app/services/storage.py` — file validation (type, extension, size), SHA-256 hashing, async file write, cleanup
+- [x] Built `backend/app/api/v1/documents.py` — 4 endpoints:
+  - `POST /api/v1/documents/upload` — validates, deduplicates (409), stores file, creates PENDING record
+  - `GET /api/v1/documents/{id}` — full detail with nested vendor/line_items/audit_logs
+  - `GET /api/v1/documents` — paginated list with optional status filter
+  - `GET /api/v1/documents/{id}/status` — lightweight polling endpoint
+- [x] Built `backend/app/main.py` — FastAPI app with CORS, router mounting, health check
+- [x] Ran 7 E2E curl tests — all passing:
+  - Upload → 201 with document_id
+  - Duplicate upload → 409 with existing_document_id
+  - Invalid file type → 422 with error list
+  - List documents → paginated response
+  - Get document by ID → full detail
+  - Status check → lightweight response
+  - Non-existent ID → 404
+- [x] Git commit: 6 files changed, 221 insertions
+
+**Decisions made:**
+- Files stored at `data/uploads/<document_id>/<filename>` for unique paths
+- File hash stored in DB with unique index for dedup
+- Swagger docs auto-available at `/docs` and `/redoc`
+
+**Blockers:** None  
+**Next action:** Set up Redis + Celery task queue (Step 4.1)
+
 ---
 
 ## Completed Steps
@@ -75,10 +103,10 @@
 | 2 | 2.1 | SQLAlchemy models | ✅ Done | 2026-09-09 |
 | 2 | 2.2 | Alembic config + initial migration | ✅ Done | 2026-09-09 |
 | 2 | 2.3 | Pydantic V2 schemas | ✅ Done | 2026-09-09 |
-| 3 | 3.1 | Document upload endpoint | ⬜ Not started | — |
-| 3 | 3.2 | Local file storage adapter | ⬜ Not started | — |
-| 3 | 3.3 | GET endpoints (detail + list) | ⬜ Not started | — |
-| 3 | 3.4 | End-to-end upload verification | ⬜ Not started | — |
+| 3 | 3.1 | Document upload endpoint | ✅ Done | 2026-09-10 |
+| 3 | 3.2 | Local file storage adapter | ✅ Done | 2026-09-10 |
+| 3 | 3.3 | GET endpoints (detail + list) | ✅ Done | 2026-09-10 |
+| 3 | 3.4 | End-to-end upload verification | ✅ Done | 2026-09-10 |
 | 4 | 4.1 | Redis + Celery setup | ⬜ Not started | — |
 | 4 | 4.2 | `process_document` task skeleton | ⬜ Not started | — |
 | 4 | 4.3 | Status polling/WebSocket endpoint | ⬜ Not started | — |
