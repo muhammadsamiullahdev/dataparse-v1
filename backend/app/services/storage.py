@@ -1,59 +1,104 @@
-"""Local filesystem storage adapter.
+"""File storage service — abstracts local filesystem storage with an interface
+that can be swapped to MinIO/S3 in production."""
 
-Implements the same interface that a future S3/MinIO adapter would use,
-so swapping to cloud storage only requires changing the adapter — no
-endpoint code changes needed.
-"""
+import hashlib
+import os
+import shutil
+from pathlib import Path
 
 import aiofiles
-from pathlib import Path
 
 from backend.app.core.config import settings
 
+# Allowed MIME types matching spec: PDF, PNG, JPEG, TIFF, WebP
+ALLOWED_CONTENT_TYPES = {
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/tiff",
+    "image/webp",
+}
 
-class LocalStorageAdapter:
-    """Store and retrieve files on the local filesystem.
+ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".tiff", ".tif", ".webp"}
 
-    Files are organized by date prefix for manageable directory sizes:
-        data/uploads/{YYYY-MM}/{hash_filename}
+
+def get_upload_dir() -> Path:
+    """Return the upload directory, creating it if needed."""
+    upload_dir = Path(settings.upload_dir)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    return upload_dir
+
+
+def validate_file(file_name: str, content_type: str | None, file_size: int) -> list[str]:
+    """Validate uploaded file against type, extension, and size constraints.
+
+    Returns a list of error messages (empty if valid).
     """
+    errors = []
 
-    def __init__(self, base_dir: str | None = None):
-        self.base_dir = Path(base_dir or settings.upload_dir)
-        self.base_dir.mkdir(parents=True, exist_ok=True)
+    # Check extension
+    ext = Path(file_name).suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        errors.append(
+            f"File extension '{ext}' not allowed. "
+            f"Accepted: {', '.join(sorted(ALLOWED_EXTENSIONS))}"
+        )
 
-    async def save(self, filename: str, content: bytes) -> str:
-        """Save file bytes to disk and return the relative storage path.
+    # Check content type (if provided by client)
+    if content_type and content_type not in ALLOWED_CONTENT_TYPES:
+        errors.append(
+            f"Content type '{content_type}' not allowed. "
+            f"Accepted: {', '.join(sorted(ALLOWED_CONTENT_TYPES))}"
+        )
 
-        Args:
-            filename: The safe filename (from file_utils.get_safe_filename)
-            content: Raw file bytes
+    # Check file size (spec: max 25 MB)
+    max_bytes = settings.max_upload_size_mb * 1024 * 1024
+    if file_size > max_bytes:
+        errors.append(
+            f"File size ({file_size / 1024 / 1024:.1f} MB) exceeds "
+            f"maximum of {settings.max_upload_size_mb} MB."
+        )
 
-        Returns:
-            Relative path string from project root (e.g., "data/uploads/invoice.pdf")
-        """
-        file_path = self.base_dir / filename
-        async with aiofiles.open(file_path, "wb") as f:
-            await f.write(content)
-        return str(file_path)
-
-    async def read(self, file_path: str) -> bytes:
-        """Read file bytes from a stored path."""
-        async with aiofiles.open(file_path, "rb") as f:
-            return await f.read()
-
-    def exists(self, file_path: str) -> bool:
-        """Check if a file exists at the given path."""
-        return Path(file_path).exists()
-
-    def delete(self, file_path: str) -> bool:
-        """Delete a file. Returns True if deleted, False if not found."""
-        path = Path(file_path)
-        if path.exists():
-            path.unlink()
-            return True
-        return False
+    return errors
 
 
-# Singleton instance
-storage = LocalStorageAdapter()
+def compute_file_hash(file_bytes: bytes) -> str:
+    """Compute SHA-256 hash for deduplication."""
+    return hashlib.sha256(file_bytes).hexdigest()
+
+
+async def save_file(file_bytes: bytes, file_name: str, document_id: str) -> str:
+    """Save uploaded file to local storage.
+
+    Files are stored as: <upload_dir>/<document_id>/<original_filename>
+    This ensures unique paths even for duplicate filenames.
+
+    Returns the relative file path from project root.
+    """
+    upload_dir = get_upload_dir()
+    doc_dir = upload_dir / document_id
+    doc_dir.mkdir(parents=True, exist_ok=True)
+
+    file_path = doc_dir / file_name
+
+    async with aiofiles.open(file_path, "wb") as f:
+        await f.write(file_bytes)
+
+    # Return path relative to project root for DB storage
+    return str(file_path)
+
+
+def delete_file(file_path: str) -> bool:
+    """Delete a stored file and its parent directory if empty.
+
+    Returns True if deletion was successful.
+    """
+    path = Path(file_path)
+    if path.exists():
+        path.unlink()
+        # Clean up empty parent directory
+        parent = path.parent
+        if parent.exists() and not any(parent.iterdir()):
+            parent.rmdir()
+        return True
+    return False
