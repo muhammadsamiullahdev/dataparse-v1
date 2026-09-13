@@ -56,11 +56,19 @@ def process_document(self, document_id: str) -> dict:
         doc.status = DocumentStatus.PROCESSING.value
         db.commit()
 
-        # --- PHASE 1: OCR Extraction (Week 5) ---
-        # TODO: PaddleOCR integration
-        # ocr_result = ocr_engine.extract(doc.file_path)
-        logger.info(f"[{document_id}] Phase 1: OCR extraction (placeholder)")
-        time.sleep(0.5)  # Simulate OCR processing time
+        # --- PHASE 1: OCR Extraction ---
+        from backend.app.services.ocr_engine import extract_text_and_bboxes
+
+        logger.info(f"[{document_id}] Phase 1: OCR extraction starting...")
+        ocr_result = extract_text_and_bboxes(doc.file_path)
+        logger.info(
+            f"[{document_id}] Phase 1 complete: {len(ocr_result.regions)} regions, "
+            f"avg confidence {ocr_result.avg_confidence:.3f}"
+        )
+
+        # Store OCR confidence as document-level confidence score
+        from decimal import Decimal
+        doc.confidence_score = Decimal(str(round(ocr_result.avg_confidence, 3)))
 
         # --- PHASE 2: Layout Embedding + Routing (Week 9) ---
         # TODO: Generate layout embedding, query Qdrant

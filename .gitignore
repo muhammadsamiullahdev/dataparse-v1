@@ -59,3 +59,4 @@ celerybeat.pid
 
 # Logs
 *.log
+data/datasets/

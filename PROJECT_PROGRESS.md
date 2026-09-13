@@ -1,9 +1,9 @@
 # DataParse — Project Progress Log
 
 > **Last Updated:** 2026-09-10  
-> **Current Phase:** Week 3 — FastAPI Core Endpoints & File Storage ✅ COMPLETE  
-> **Current Step:** Ready for Week 4 — Celery Task Queue & Async Pipeline  
-> **Total Hours Logged:** ~3 hrs
+> **Current Phase:** Week 4 — Celery Task Queue & Async Pipeline ✅ COMPLETE  
+> **Current Step:** Ready for Week 5 — Dataset Acquisition & OCR Integration  
+> **Total Hours Logged:** ~4 hrs
 
 ---
 
@@ -91,6 +91,30 @@
 **Blockers:** None  
 **Next action:** Set up Redis + Celery task queue (Step 4.1)
 
+### Session 4 — 2026-09-10
+**Duration:** ~1 hr (Redis + Celery + async pipeline)  
+**What we did:**
+- [x] Installed Redis 8.10.1 via `brew install redis`
+- [x] Created `backend/app/core/celery_app.py` — Celery app with Redis broker/backend
+- [x] Created `backend/app/tasks/process_document.py` — 4-phase pipeline skeleton:
+  - Phase 1: OCR extraction (placeholder)
+  - Phase 2: Layout embedding + routing (placeholder)
+  - Phase 3: Data extraction (placeholder)
+  - Phase 4: Financial verification (placeholder)
+- [x] Wired task dispatch into upload endpoint (`process_document.delay(doc_id)`)
+- [x] Fixed task registration: autodiscover_tasks doesn't work without Django — used explicit `include=[]` in Celery constructor
+- [x] E2E tested: upload → Celery picks up → PENDING → PROCESSING → VERIFIED in 533ms
+- [x] Git commit: 7 files changed, 195 insertions
+
+**Decisions made:**
+- Celery `include` over `autodiscover_tasks` (non-Django project)
+- `task_acks_late=True` for crash resilience
+- `worker_prefetch_multiplier=1` for heavy ML tasks (one at a time)
+- 3 retries with 30s delay on failure
+
+**Blockers:** None  
+**Next action:** Download SROIE + CORD datasets (Step 5.1)
+
 ---
 
 ## Completed Steps
@@ -107,9 +131,9 @@
 | 3 | 3.2 | Local file storage adapter | ✅ Done | 2026-09-10 |
 | 3 | 3.3 | GET endpoints (detail + list) | ✅ Done | 2026-09-10 |
 | 3 | 3.4 | End-to-end upload verification | ✅ Done | 2026-09-10 |
-| 4 | 4.1 | Redis + Celery setup | ⬜ Not started | — |
-| 4 | 4.2 | `process_document` task skeleton | ⬜ Not started | — |
-| 4 | 4.3 | Status polling/WebSocket endpoint | ⬜ Not started | — |
+| 4 | 4.1 | Redis + Celery setup | ✅ Done | 2026-09-10 |
+| 4 | 4.2 | `process_document` task skeleton | ✅ Done | 2026-09-10 |
+| 4 | 4.3 | Status polling/WebSocket endpoint | ✅ Done | 2026-09-10 |
 | 5 | 5.1 | Download SROIE + CORD datasets | ⬜ Not started | — |
 | 5 | 5.2 | PaddleOCR M1 setup + test | ⬜ Not started | — |
 | 5 | 5.3 | Wire OCR into Celery task | ⬜ Not started | — |
