@@ -70,29 +70,74 @@ def process_document(self, document_id: str) -> dict:
         from decimal import Decimal
         doc.confidence_score = Decimal(str(round(ocr_result.avg_confidence, 3)))
 
-        # --- PHASE 2: Layout Embedding + Routing (Week 9) ---
-        # TODO: Generate layout embedding, query Qdrant
-        # similarity = vector_store.query(embedding)
-        # if similarity > 0.95: fast_path() else: slow_path()
-        logger.info(f"[{document_id}] Phase 2: Layout routing (placeholder)")
+        # --- PHASE 2: Layout Parsing + Structured Extraction ---
+        from backend.app.services.layout_parser import parse_layout
+        from backend.app.services.extractor import extract_structured_data
 
-        # --- PHASE 3: Data Extraction (Week 6/8) ---
-        # TODO: Extract structured data via fast-path or VLM slow-path
-        logger.info(f"[{document_id}] Phase 3: Data extraction (placeholder)")
+        logger.info(f"[{document_id}] Phase 2: Layout parsing + extraction...")
+        layout = parse_layout(ocr_result)
+        extracted = extract_structured_data(layout)
+        logger.info(
+            f"[{document_id}] Phase 2 complete: vendor='{extracted.vendor_name}', "
+            f"items={len(extracted.line_items)}, total={extracted.grand_total}"
+        )
+
+        # --- PHASE 3: Save extracted data to database ---
+        from backend.app.models.line_item import LineItem
+        from backend.app.models.vendor import Vendor
+        import json
+
+        # Create or find vendor
+        if extracted.vendor_name:
+            vendor = db.query(Vendor).filter(
+                Vendor.name == extracted.vendor_name
+            ).first()
+            if not vendor:
+                vendor = Vendor(
+                    name=extracted.vendor_name,
+                    tax_id=extracted.vendor_tax_id or None,
+                )
+                db.add(vendor)
+                db.flush()
+            doc.vendor_id = vendor.vendor_id
+
+        # Save invoice fields
+        doc.invoice_number = extracted.invoice_number or None
+        doc.invoice_date = extracted.invoice_date
+        doc.subtotal = extracted.subtotal
+        doc.tax_amount = extracted.tax_amount
+        doc.shipping_amount = extracted.shipping_amount
+        doc.grand_total = extracted.grand_total
+
+        # Save line items
+        for item in extracted.line_items:
+            line = LineItem(
+                document_id=doc.document_id,
+                line_number=item.line_number,
+                description=item.description,
+                quantity=item.quantity,
+                unit_price=item.unit_price,
+                total_price=item.total_price,
+                confidence=Decimal(str(round(item.confidence, 3))),
+                bbox_page_idx=item.bbox_page_idx,
+                bbox_coordinates=json.dumps(item.bbox),
+            )
+            db.add(line)
+
+        logger.info(f"[{document_id}] Phase 3: Saved {len(extracted.line_items)} line items to DB")
 
         # --- PHASE 4: Financial Verification (Week 7) ---
         # TODO: 3-Way Math Match using decimal engine
-        # math_result = math_engine.verify(extracted_data)
         logger.info(f"[{document_id}] Phase 4: Math verification (placeholder)")
 
         # --- Calculate processing time ---
         processing_time_ms = int((time.time() - start_time) * 1000)
 
-        # --- Update status: PROCESSING → VERIFIED (placeholder) ---
+        # --- Update status ---
         doc.status = DocumentStatus.VERIFIED.value
-        doc.math_verified = True  # Placeholder — will be set by real math engine
+        doc.math_verified = False  # Will be set by real math engine in Week 7
         doc.processing_time_ms = processing_time_ms
-        doc.processing_path = "SLOW_PATH_VLM"  # Placeholder
+        doc.processing_path = "SLOW_PATH_VLM"
         db.commit()
 
         result = {

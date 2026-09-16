@@ -1,9 +1,9 @@
 # DataParse — Project Progress Log
 
-> **Last Updated:** 2026-09-10  
-> **Current Phase:** Week 4 — Celery Task Queue & Async Pipeline ✅ COMPLETE  
-> **Current Step:** Ready for Week 5 — Dataset Acquisition & OCR Integration  
-> **Total Hours Logged:** ~4 hrs
+> **Last Updated:** 2026-09-13  
+> **Current Phase:** Week 5 — Dataset Acquisition & OCR Integration ✅ COMPLETE  
+> **Current Step:** Ready for Week 6 — Spatial Layout Parsing & Structured Extraction  
+> **Total Hours Logged:** ~5 hrs
 
 ---
 
@@ -115,6 +115,32 @@
 **Blockers:** None  
 **Next action:** Download SROIE + CORD datasets (Step 5.1)
 
+### Session 5 — 2026-09-13
+**Duration:** ~1 hr (datasets + PaddleOCR + pipeline integration)  
+**What we did:**
+- [x] Wrote `scripts/download_datasets.py` — downloads from Hugging Face
+- [x] Downloaded SROIE dataset: 987 images + 987 annotations (845.5 MB)
+- [x] Downloaded CORD v2 subset: 300 images + 300 annotations (478.7 MB)
+- [x] Installed PaddleOCR 3.7.0 + PaddlePaddle 3.3.1 for M1 CPU
+- [x] Discovered PaddleOCR 3.7 API changes: `predict()` replaces `ocr()`, no `use_gpu`/`show_log` params
+- [x] Created `backend/app/services/ocr_engine.py`:
+  - Singleton PaddleOCR instance (model loading is expensive)
+  - `extract_text_and_bboxes()` → structured `OCRResult` dataclass
+  - Bbox normalization to 1000×1000 grid (spec requirement)
+  - Reading-order sorted regions (top-to-bottom, left-to-right)
+- [x] Wired real OCR into Celery task (replaced Phase 1 placeholder)
+- [x] E2E verified on SROIE receipt: 44 regions, 97.5% avg confidence, 13.6s processing
+- [x] Git commit: 10 files changed, 398 insertions
+
+**Decisions made:**
+- PaddleOCR 3.7.0 `predict()` API (not deprecated `ocr()`)
+- Singleton pattern for OCR instance to avoid reloading 5 model files per task
+- OCR confidence stored as document-level `confidence_score`
+- Datasets excluded from git via `.gitignore`
+
+**Blockers:** None  
+**Next action:** Build spatial layout parser for table/line-item detection (Step 6.1)
+
 ---
 
 ## Completed Steps
@@ -134,9 +160,9 @@
 | 4 | 4.1 | Redis + Celery setup | ✅ Done | 2026-09-10 |
 | 4 | 4.2 | `process_document` task skeleton | ✅ Done | 2026-09-10 |
 | 4 | 4.3 | Status polling/WebSocket endpoint | ✅ Done | 2026-09-10 |
-| 5 | 5.1 | Download SROIE + CORD datasets | ⬜ Not started | — |
-| 5 | 5.2 | PaddleOCR M1 setup + test | ⬜ Not started | — |
-| 5 | 5.3 | Wire OCR into Celery task | ⬜ Not started | — |
+| 5 | 5.1 | Download SROIE + CORD datasets | ✅ Done | 2026-09-13 |
+| 5 | 5.2 | PaddleOCR M1 setup + test | ✅ Done | 2026-09-13 |
+| 5 | 5.3 | Wire OCR into Celery task | ✅ Done | 2026-09-13 |
 | 6 | 6.1 | Spatial layout data model | ⬜ Not started | — |
 | 6 | 6.2 | Table detection heuristics | ⬜ Not started | — |
 | 6 | 6.3 | JSON extraction pipeline | ⬜ Not started | — |
