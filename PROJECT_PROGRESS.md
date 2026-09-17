@@ -1,9 +1,9 @@
 # DataParse — Project Progress Log
 
-> **Last Updated:** 2026-09-13  
-> **Current Phase:** Week 5 — Dataset Acquisition & OCR Integration ✅ COMPLETE  
-> **Current Step:** Ready for Week 6 — Spatial Layout Parsing & Structured Extraction  
-> **Total Hours Logged:** ~5 hrs
+> **Last Updated:** 2026-09-16  
+> **Current Phase:** Week 6 — Spatial Layout Parsing & Structured Extraction ✅ COMPLETE  
+> **Current Step:** Ready for Week 7 — 3-Way Financial Math Verification  
+> **Total Hours Logged:** ~6 hrs
 
 ---
 
@@ -141,6 +141,33 @@
 **Blockers:** None  
 **Next action:** Build spatial layout parser for table/line-item detection (Step 6.1)
 
+### Session 6 — 2026-09-16
+**Duration:** ~1 hr (layout parser + extractor + DB integration)  
+**What we did:**
+- [x] Created `backend/app/services/layout_parser.py`:
+  - Merges OCR regions into text blocks by y-proximity
+  - 5 semantic zones: HEADER, META, LINE_ITEMS, TOTALS, FOOTER
+  - Keyword matching + positional heuristics + contiguous zone propagation
+- [x] Created `backend/app/services/extractor.py`:
+  - Vendor name/address/tax ID from HEADER zone
+  - Invoice number via regex, date parsing (3 format families)
+  - Line item detection: qty × price pattern matching
+  - Financial totals: subtotal/tax/grand_total from TOTALS zone
+- [x] Wired into Celery task: OCR → layout → extraction → DB persistence
+  - Auto-creates Vendor records, saves invoice fields + line items
+- [x] Fixed `bbox_coordinates` serialization bug: Pydantic field_validator for JSON string → list[int]
+- [x] E2E verified: SROIE receipt → vendor, date=2019-01-15, total=193.00, 3 line items in API response
+- [x] Git commit: 7 files changed, 701 insertions
+
+**Decisions made:**
+- Keyword-based zone classification (no ML needed for MVP)
+- Position-based refinement: top 20% = HEADER, top 35% = META, bottom 15% = FOOTER
+- Contiguous zone propagation for blocks between LINE_ITEMS zones
+- Vendor auto-creation (upsert by name)
+
+**Blockers:** None  
+**Next action:** Build 3-Way Financial Math Verification engine (Step 7.1)
+
 ---
 
 ## Completed Steps
@@ -163,9 +190,9 @@
 | 5 | 5.1 | Download SROIE + CORD datasets | ✅ Done | 2026-09-13 |
 | 5 | 5.2 | PaddleOCR M1 setup + test | ✅ Done | 2026-09-13 |
 | 5 | 5.3 | Wire OCR into Celery task | ✅ Done | 2026-09-13 |
-| 6 | 6.1 | Spatial layout data model | ⬜ Not started | — |
-| 6 | 6.2 | Table detection heuristics | ⬜ Not started | — |
-| 6 | 6.3 | JSON extraction pipeline | ⬜ Not started | — |
+| 6 | 6.1 | Spatial layout data model | ✅ Done | 2026-09-16 |
+| 6 | 6.2 | Table detection heuristics | ✅ Done | 2026-09-16 |
+| 6 | 6.3 | JSON extraction pipeline | ✅ Done | 2026-09-16 |
 | 7 | 7.1 | 3-Way Financial Match engine | ⬜ Not started | — |
 | 7 | 7.2 | Confidence routing logic | ⬜ Not started | — |
 | 7 | 7.3 | Math engine unit tests | ⬜ Not started | — |

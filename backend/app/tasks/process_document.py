@@ -126,16 +126,46 @@ def process_document(self, document_id: str) -> dict:
 
         logger.info(f"[{document_id}] Phase 3: Saved {len(extracted.line_items)} line items to DB")
 
-        # --- PHASE 4: Financial Verification (Week 7) ---
-        # TODO: 3-Way Math Match using decimal engine
-        logger.info(f"[{document_id}] Phase 4: Math verification (placeholder)")
+        # --- PHASE 4: Financial Verification ---
+        from backend.app.services.math_engine import run_verification
+
+        line_item_dicts = [
+            {
+                "line_number": item.line_number,
+                "description": item.description,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+                "total_price": item.total_price,
+            }
+            for item in extracted.line_items
+        ]
+
+        math_result = run_verification(
+            line_items=line_item_dicts,
+            subtotal=extracted.subtotal,
+            tax_amount=extracted.tax_amount,
+            shipping_amount=extracted.shipping_amount,
+            grand_total=extracted.grand_total,
+        )
+
+        logger.info(
+            f"[{document_id}] Phase 4 complete: "
+            f"{math_result.checks_passed}/{math_result.checks_performed} checks passed, "
+            f"math_verified={math_result.overall_pass}"
+        )
 
         # --- Calculate processing time ---
         processing_time_ms = int((time.time() - start_time) * 1000)
 
-        # --- Update status ---
-        doc.status = DocumentStatus.VERIFIED.value
-        doc.math_verified = False  # Will be set by real math engine in Week 7
+        # --- Update status based on math verification ---
+        doc.math_verified = math_result.overall_pass
+        doc.confidence_score = math_result.confidence_score
+
+        if math_result.overall_pass:
+            doc.status = DocumentStatus.VERIFIED.value
+        else:
+            doc.status = DocumentStatus.REQUIRES_AUDIT.value
+
         doc.processing_time_ms = processing_time_ms
         doc.processing_path = "SLOW_PATH_VLM"
         db.commit()
