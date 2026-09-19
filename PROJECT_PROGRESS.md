@@ -1,9 +1,9 @@
 # DataParse — Project Progress Log
 
-> **Last Updated:** 2026-09-17  
-> **Current Phase:** Week 7 — 3-Way Financial Math Verification ✅ COMPLETE  
-> **Current Step:** Ready for Week 8 — VLM Slow-Path (Gemini API)  
-> **Total Hours Logged:** ~7 hrs
+> **Last Updated:** 2026-09-19  
+> **Current Phase:** Week 9 — Vector Store & Layout Embedding ✅ COMPLETE  
+> **Current Step:** Ready for Week 10 — Template Caching Loop & Benchmark  
+> **Total Hours Logged:** ~9 hrs
 
 ---
 
@@ -195,6 +195,54 @@
 **Blockers:** None  
 **Next action:** Gemini API + VLM slow-path extraction (Step 8.1)
 
+### Session 8 — 2026-09-17
+**Duration:** ~1 hr (VLM client + routing + testing)  
+**What we did:**
+- [x] Installed `google-genai` 2.24.0 SDK
+- [x] Created `backend/app/services/vlm_client.py`:
+  - Sends images to Gemini with structured extraction prompt
+  - Returns `VLMExtractionResult` (vendor, items, totals)
+  - Graceful error when `GEMINI_API_KEY` not set
+- [x] Wired VLM into Celery task as Phase 2b fallback:
+  - `FAST_PATH_HEURISTIC` runs first (no API needed)
+  - If weak results + API key → `SLOW_PATH_VLM` override
+  - `processing_path` field reflects which path was used
+- [x] E2E verified: pipeline uses FAST_PATH_HEURISTIC without API key
+- [x] Git commit: 6 files changed, 308 insertions
+
+**Decisions made:**
+- Gemini 2.5 Flash as default model (fast + cheap for receipts)
+- VLM triggers only when heuristic is weak (no vendor OR no total OR <3 fields)
+- VLM overrides heuristic data but keeps OCR bboxes
+- Pipeline works fully without GEMINI_API_KEY (heuristic-only mode)
+
+**Blockers:** None  
+**Next action:** Qdrant vector store + layout embeddings (Step 9.1)
+
+### Session 9 — 2026-09-19
+**Duration:** ~1 hr (vector store + embeddings + template cache)  
+**What we did:**
+- [x] Installed `qdrant-client` + `sentence-transformers` (all-MiniLM-L6-v2)
+- [x] Created `backend/app/services/vector_store.py`:
+  - Qdrant local file mode (no Docker needed)
+  - Layout text with spatial zone prefixes: `[TOP-L]`, `[MID-C]`, `[BOT-R]`
+  - 384-dim embeddings via sentence-transformers
+  - Cosine similarity with 0.85 threshold
+- [x] Created `backend/app/services/template_cache.py`:
+  - `match_template()` → routing decision (FAST/SLOW path)
+  - `learn_template()` → store successful extractions
+- [x] Verified: same-layout=1.0 (match), diff-layout=0.4 (no match)
+- [x] Git commit: vector store + template cache
+
+**Decisions made:**
+- `all-MiniLM-L6-v2` (384-dim, fast on M1 CPU, ~90MB)
+- Qdrant local file mode avoids Docker dependency
+- Spatial zone prefixes capture document structure in text
+- 0.85 cosine threshold separates same vs different vendors cleanly
+
+**Blockers:** None  
+**Next action:** Wire template cache into pipeline + benchmark (Step 10.1)
+
 ---
 
 ## Completed Steps
@@ -223,12 +271,12 @@
 | 7 | 7.1 | 3-Way Financial Match engine | ✅ Done | 2026-09-17 |
 | 7 | 7.2 | Confidence routing logic | ✅ Done | 2026-09-17 |
 | 7 | 7.3 | Math engine unit tests | ✅ Done | 2026-09-17 |
-| 8 | 8.1 | Gemini API + instructor setup | ⬜ Not started | — |
-| 8 | 8.2 | Slow-path extraction pipeline | ⬜ Not started | — |
-| 8 | 8.3 | Wire VLM into Celery routing | ⬜ Not started | — |
-| 9 | 9.1 | Qdrant setup | ⬜ Not started | — |
-| 9 | 9.2 | Layout embedding generation | ⬜ Not started | — |
-| 9 | 9.3 | Similarity routing implementation | ⬜ Not started | — |
+| 8 | 8.1 | Gemini API + instructor setup | ✅ Done | 2026-09-17 |
+| 8 | 8.2 | Slow-path extraction pipeline | ✅ Done | 2026-09-17 |
+| 8 | 8.3 | Wire VLM into Celery routing | ✅ Done | 2026-09-17 |
+| 9 | 9.1 | Qdrant setup | ✅ Done | 2026-09-19 |
+| 9 | 9.2 | Layout embedding generation | ✅ Done | 2026-09-19 |
+| 9 | 9.3 | Similarity routing implementation | ✅ Done | 2026-09-19 |
 | 10 | 10.1 | Template caching loop | ⬜ Not started | — |
 | 10 | 10.2 | Error handling + retries | ⬜ Not started | — |
 | 10 | 10.3 | Pipeline benchmark (50 receipts) | ⬜ Not started | — |
