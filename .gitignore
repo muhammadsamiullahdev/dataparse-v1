@@ -1,21 +1,33 @@
 # Virtual environment
 .venv/
 venv/
-env/
 
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
+*.so
 *.egg-info/
 dist/
 build/
 *.egg
 
-# Environment variables
-.env
-.env.local
-.env.production
+# Data & Storage (large files)
+data/raw/
+data/processed/
+data/augmented/
+storage/
+
+# Model checkpoints & weights
+*.pt
+*.pth
+*.safetensors
+*.bin
+checkpoints/
+model_outputs/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints/
 
 # IDE
 .vscode/
@@ -28,35 +40,16 @@ build/
 .DS_Store
 Thumbs.db
 
-# Data (large files — not tracked in git)
-data/uploads/*
-data/datasets/sroie/*
-data/datasets/cord/*
-data/processed/*
-data/exports/*
-!data/**/.gitkeep
+# Environment variables
+.env
+.env.local
+.env.production
 
-# ML models (large files)
-models/embeddings/*
-models/checkpoints/*
-!models/**/.gitkeep
+# Node.js (for frontend, later)
+node_modules/
+.next/
+out/
 
-# Database
-*.db
-*.sqlite3
-
-# Node.js (frontend)
-frontend/node_modules/
-frontend/.next/
-frontend/out/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Celery
-celerybeat-schedule
-celerybeat.pid
-
-# Logs
+# Misc
 *.log
-data/datasets/
+*.tmp
