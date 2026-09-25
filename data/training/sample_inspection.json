@@ -1,0 +1,41 @@
+{
+  "train_example": {
+    "image_path": "/Users/muhammadsamiullahdev/Desktop/dataparse-v1/data/raw/cord/train/images/cord_train_0000.png",
+    "conversations": [
+      {
+        "role": "user",
+        "content": "Extract all structured data from this receipt/invoice image. Return a JSON object with: vendor info, date, line items (description, quantity, unit_price, total_price), subtotal, tax, and grand total. Use exact numbers from the document."
+      },
+      {
+        "role": "assistant",
+        "content": "{\n  \"vendor\": {\n    \"name\": \"\"\n  },\n  \"invoice_details\": {\n    \"date\": \"\",\n    \"address\": \"\",\n    \"currency\": \"IDR\"\n  },\n  \"line_items\": [\n    {\n      \"line_number\": 1,\n      \"description\": \"Nasi Campur Bali\",\n      \"quantity\": 1.0,\n      \"unit_price\": 75000.0,\n      \"total_price\": 75000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 2,\n      \"description\": \"Bbk Bengil Nasi\",\n      \"quantity\": 1.0,\n      \"unit_price\": 125000.0,\n      \"total_price\": 125000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 3,\n      \"description\": \"MilkShake Starwb\",\n      \"quantity\": 1.0,\n      \"unit_price\": 37000.0,\n      \"total_price\": 37000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 4,\n      \"description\": \"Ice Lemon Tea\",\n      \"quantity\": 1.0,\n      \"unit_price\": 24000.0,\n      \"total_price\": 24000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 5,\n      \"description\": \"Nasi Ayam Dewata\",\n      \"quantity\": 1.0,\n      \"unit_price\": 70000.0,\n      \"total_price\": 70000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 6,\n      \"description\": \"Free Ice Tea\",\n      \"quantity\": 3.0,\n      \"unit_price\": 0.0,\n      \"total_price\": 0.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 7,\n      \"description\": \"Organic Green Sa\",\n      \"quantity\": 1.0,\n      \"unit_price\": 65000.0,\n      \"total_price\": 65000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 8,\n      \"description\": \"Ice Tea\",\n      \"quantity\": 1.0,\n      \"unit_price\": 18000.0,\n      \"total_price\": 18000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 9,\n      \"description\": \"Ice Orange\",\n      \"quantity\": 1.0,\n      \"unit_price\": 29000.0,\n      \"total_price\": 29000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 10,\n      \"description\": \"Ayam Suir Bali\",\n      \"quantity\": 1.0,\n      \"unit_price\": 85000.0,\n      \"total_price\": 85000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 11,\n      \"description\": \"Tahu Goreng\",\n      \"quantity\": 2.0,\n      \"unit_price\": 18000.0,\n      \"total_price\": 36000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 12,\n      \"description\": \"Tempe Goreng\",\n      \"quantity\": 2.0,\n      \"unit_price\": 18000.0,\n      \"total_price\": 36000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 13,\n      \"description\": \"Tahu Telor Asin\",\n      \"quantity\": 1.0,\n      \"unit_price\": 40000.0,\n      \"total_price\": 40000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 14,\n      \"description\": \"Nasi Goreng Samb\",\n      \"quantity\": 1.0,\n      \"unit_price\": 70000.0,\n      \"total_price\": 70000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 15,\n      \"description\": \"Bbk Panggang Sam\",\n      \"quantity\": 3.0,\n      \"unit_price\": 122000.0,\n      \"total_price\": 366000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 16,\n      \"description\": \"Ayam Sambal Hija\",\n      \"quantity\": 1.0,\n      \"unit_price\": 92000.0,\n      \"total_price\": 92000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 17,\n      \"description\": \"Hot Tea\",\n      \"quantity\": 2.0,\n      \"unit_price\": 22000.0,\n      \"total_price\": 44000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 18,\n      \"description\": \"Ice Kopi\",\n      \"quantity\": 1.0,\n      \"unit_price\": 32000.0,\n      \"total_price\": 32000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 19,\n      \"description\": \"Tahu Telor Asin\",\n      \"quantity\": 1.0,\n      \"unit_price\": 40000.0,\n      \"total_price\": 40000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 20,\n      \"description\": \"Free Ice Tea\",\n      \"quantity\": 1.0,\n      \"unit_price\": 0.0,\n      \"total_price\": 0.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 21,\n      \"description\": \"Bebek Street\",\n      \"quantity\": 1.0,\n      \"unit_price\": 44000.0,\n      \"total_price\": 44000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 22,\n      \"description\": \"Ice Tea Tawar\",\n      \"quantity\": 1.0,\n      \"unit_price\": 18000.0,\n      \"total_price\": 18000.0,\n      \"confidence\": 1.0\n    }\n  ],\n  \"financial_summary\": {\n    \"subtotal\": 1346000.0,\n    \"tax_amount\": 144695.0,\n    \"service_charge\": 100950.0,\n    \"grand_total\": 1591600.0\n  }\n}"
+      }
+    ]
+  },
+  "val_example": {
+    "image_path": "/Users/muhammadsamiullahdev/Desktop/dataparse-v1/data/raw/cord/validation/images/cord_validation_0000.png",
+    "conversations": [
+      {
+        "role": "user",
+        "content": "Extract all structured data from this receipt/invoice image. Return a JSON object with: vendor info, date, line items (description, quantity, unit_price, total_price), subtotal, tax, and grand total. Use exact numbers from the document."
+      },
+      {
+        "role": "assistant",
+        "content": "{\n  \"vendor\": {\n    \"name\": \"\"\n  },\n  \"invoice_details\": {\n    \"date\": \"\",\n    \"address\": \"\",\n    \"currency\": \"IDR\"\n  },\n  \"line_items\": [\n    {\n      \"line_number\": 1,\n      \"description\": \"REAL GANACHE\",\n      \"quantity\": 1.0,\n      \"unit_price\": 16500.0,\n      \"total_price\": 16500.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 2,\n      \"description\": \"EGG TART\",\n      \"quantity\": 1.0,\n      \"unit_price\": 13000.0,\n      \"total_price\": 13000.0,\n      \"confidence\": 1.0\n    },\n    {\n      \"line_number\": 3,\n      \"description\": \"PIZZA TOAST\",\n      \"quantity\": 1.0,\n      \"unit_price\": 16000.0,\n      \"total_price\": 16000.0,\n      \"confidence\": 1.0\n    }\n  ],\n  \"financial_summary\": {\n    \"subtotal\": 45500.0,\n    \"tax_amount\": 0.0,\n    \"service_charge\": 0.0,\n    \"grand_total\": 45500.0\n  }\n}"
+      }
+    ]
+  },
+  "test_example": {
+    "image_path": "/Users/muhammadsamiullahdev/Desktop/dataparse-v1/data/raw/cord/test/images/cord_test_0000.png",
+    "conversations": [
+      {
+        "role": "user",
+        "content": "Extract all structured data from this receipt/invoice image. Return a JSON object with: vendor info, date, line items (description, quantity, unit_price, total_price), subtotal, tax, and grand total. Use exact numbers from the document."
+      },
+      {
+        "role": "assistant",
+        "content": "{\n  \"vendor\": {\n    \"name\": \"\"\n  },\n  \"invoice_details\": {\n    \"date\": \"\",\n    \"address\": \"\",\n    \"currency\": \"IDR\"\n  },\n  \"line_items\": [\n    {\n      \"line_number\": 1,\n      \"description\": \"-TICKET CP\",\n      \"quantity\": 2.0,\n      \"unit_price\": 30000.0,\n      \"total_price\": 60000.0,\n      \"confidence\": 1.0\n    }\n  ],\n  \"financial_summary\": {\n    \"subtotal\": 60000.0,\n    \"tax_amount\": 5455.0,\n    \"service_charge\": 0.0,\n    \"grand_total\": 60000.0\n  }\n}"
+      }
+    ]
+  }
+}
