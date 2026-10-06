@@ -63,7 +63,8 @@ NUM_EPOCHS = 3
 BATCH_SIZE = 2                    # Per-device batch size (T4-safe)
 GRADIENT_ACCUMULATION = 8         # Effective batch = 2 * 8 = 16
 LEARNING_RATE = 2e-4
-MAX_SEQ_LENGTH = 1024             # Token limit per sample
+MAX_SEQ_LENGTH = 2048             # Sanity cap only — samples are never truncated
+IMAGE_LONGEST_EDGE = 1536         # Processor resize target (default 2048). Tall receipt → 7 tiles × 64 = ~448 image tokens
 WARMUP_RATIO = 0.05
 WEIGHT_DECAY = 0.01
 LOGGING_STEPS = 25
@@ -107,6 +108,9 @@ model = AutoModelForImageTextToText.from_pretrained(
 )
 
 processor = AutoProcessor.from_pretrained(MODEL_ID)
+# Cap image resolution to control image-token count and training time.
+# Saved with the adapter in Cell 10, so local inference uses the same setting.
+processor.image_processor.size = {"longest_edge": IMAGE_LONGEST_EDGE}
 
 # Print model size info
 total_params = sum(p.numel() for p in model.parameters())
@@ -123,45 +127,47 @@ from datasets import Dataset
 from PIL import Image
 
 def load_jsonl_dataset(jsonl_path: Path) -> list[dict]:
-    """Load JSONL training data and format for SFTTrainer."""
-    samples = []
+    """Load JSONL records as lightweight {image_path, prompt, response} dicts.
+
+    Images are NOT decoded here — the collator loads them per batch.
+    Decoding ~1,500 full-resolution receipts up front can exhaust Colab RAM.
+    """
+    samples, missing = [], []
     with open(jsonl_path) as f:
         for line in f:
             raw = json.loads(line)
             image_path = raw["image_path"]
-
-            # Try to load image; skip if not found
-            try:
-                image = Image.open(image_path).convert("RGB")
-            except Exception:
+            if not os.path.exists(image_path):
+                missing.append(image_path)
                 continue
-
-            # Format as chat messages for the processor
-            user_content = raw["conversations"][0]["content"]
-            assistant_content = raw["conversations"][1]["content"]
-
-            messages = [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "image"},
-                        {"type": "text", "text": user_content},
-                    ],
-                },
-                {
-                    "role": "assistant",
-                    "content": [
-                        {"type": "text", "text": assistant_content},
-                    ],
-                },
-            ]
-
             samples.append({
-                "messages": messages,
-                "images": [image],
+                "image_path": image_path,
+                "prompt": raw["conversations"][0]["content"],
+                # Compact JSON (no indentation): ~40% fewer target tokens
+                "response": json.dumps(
+                    json.loads(raw["conversations"][1]["content"]),
+                    separators=(",", ":"), ensure_ascii=False,
+                ),
             })
 
+    if missing:
+        print(f"  ⚠ {len(missing)} images missing, e.g. {missing[0]}")
+    assert samples, f"❌ No images found for {jsonl_path} — did you unzip into {DRIVE_DATA_DIR}?"
     return samples
+
+
+def build_messages(prompt: str, response: str | None = None) -> list[dict]:
+    """Chat-format messages for the Idefics3 chat template."""
+    messages = [{
+        "role": "user",
+        "content": [{"type": "image"}, {"type": "text", "text": prompt}],
+    }]
+    if response is not None:
+        messages.append({
+            "role": "assistant",
+            "content": [{"type": "text", "text": response}],
+        })
+    return messages
 
 
 print("Loading training data...")
@@ -172,7 +178,7 @@ print("Loading validation data...")
 val_samples = load_jsonl_dataset(VAL_JSONL)
 print(f"  ✓ Val: {len(val_samples)} samples loaded")
 
-# Convert to HuggingFace Dataset
+# Convert to HuggingFace Dataset (strings only — cheap)
 train_dataset = Dataset.from_list(train_samples)
 val_dataset = Dataset.from_list(val_samples)
 
@@ -180,10 +186,14 @@ print(f"\n✓ Datasets ready")
 print(f"  Train: {len(train_dataset)} samples")
 print(f"  Val: {len(val_dataset)} samples")
 
-# Show a sample
-print(f"\n  Sample user prompt: {train_samples[0]['messages'][0]['content'][1]['text'][:80]}...")
-response_preview = train_samples[0]['messages'][1]['content'][0]['text'][:120]
-print(f"  Sample response: {response_preview}...")
+# Show a sample + check its token length
+print(f"\n  Sample user prompt: {train_samples[0]['prompt'][:80]}...")
+print(f"  Sample response: {train_samples[0]['response'][:120]}...")
+
+_s = train_samples[0]
+_text = processor.apply_chat_template(build_messages(_s["prompt"], _s["response"]), tokenize=False)
+_enc = processor(text=[_text], images=[[Image.open(_s["image_path"]).convert("RGB")]], return_tensors="pt")
+print(f"  Sample token length: {_enc['input_ids'].shape[-1]} (cap {MAX_SEQ_LENGTH})")
 
 # ═══════════════════════════════════════════════════════════════
 # CELL 6: Configure LoRA Adapters
@@ -262,34 +272,40 @@ training_args = SFTConfig(
     report_to="none",  # No wandb on free Colab
 )
 
+# Image placeholder token — excluded from the loss
+IMAGE_TOKEN_ID = getattr(processor, "image_token_id", None) or \
+    processor.tokenizer.convert_tokens_to_ids("<image>")
+
 # Create collator function for VLM
 def collate_fn(examples):
-    """Custom collator for vision-language model training."""
+    """Custom collator: loads images lazily, tokenizes, masks pad + image tokens."""
     texts = []
     images_list = []
 
     for example in examples:
         text = processor.apply_chat_template(
-            example["messages"],
+            build_messages(example["prompt"], example["response"]),
             tokenize=False,
             add_generation_prompt=False,
         )
         texts.append(text)
-        images_list.append(example["images"])
+        images_list.append([Image.open(example["image_path"]).convert("RGB")])
 
-    # Process batch
+    # Process batch — no truncation: cutting tokens would either drop part of
+    # the JSON target or break the image-token / image-feature alignment.
     batch = processor(
         text=texts,
         images=images_list,
         return_tensors="pt",
         padding=True,
-        truncation=True,
-        max_length=MAX_SEQ_LENGTH,
     )
+    if batch["input_ids"].shape[-1] > MAX_SEQ_LENGTH:
+        print(f"  ⚠ Batch length {batch['input_ids'].shape[-1]} exceeds {MAX_SEQ_LENGTH}")
 
-    # Set up labels (same as input_ids, with padding masked)
+    # Labels = input_ids with padding and image placeholder tokens masked
     labels = batch["input_ids"].clone()
     labels[labels == processor.tokenizer.pad_token_id] = -100
+    labels[labels == IMAGE_TOKEN_ID] = -100
     batch["labels"] = labels
 
     return batch
@@ -362,9 +378,8 @@ def test_inference(image: Image.Image, prompt: str) -> str:
     with torch.no_grad():
         outputs = model.generate(
             **inputs,
-            max_new_tokens=512,
+            max_new_tokens=1024,          # Compact JSON: p99 ≈ 590, max ≈ 1,030 tokens
             do_sample=False,
-            temperature=1.0,
         )
 
     # Decode only the generated tokens (skip input)
@@ -374,8 +389,9 @@ def test_inference(image: Image.Image, prompt: str) -> str:
 
 # Test on first validation sample
 print("Testing inference on a validation sample...")
-test_image = val_samples[0]["images"][0]
-test_prompt = val_samples[0]["messages"][0]["content"][1]["text"]
+test_image = Image.open(val_samples[0]["image_path"]).convert("RGB")
+test_prompt = val_samples[0]["prompt"]
+print(f"  Ground truth (first 300 chars): {val_samples[0]['response'][:300]}")
 
 result = test_inference(test_image, test_prompt)
 print(f"\n  Model output (first 500 chars):")
