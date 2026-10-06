@@ -19,7 +19,12 @@ Expected training time: ~45-90 minutes on T4 GPU
 # ═══════════════════════════════════════════════════════════════
 # CELL 1: Install Dependencies
 # ═══════════════════════════════════════════════════════════════
-# !pip install -Uq transformers trl peft bitsandbytes accelerate datasets pillow
+# Do NOT upgrade pillow — Colab preloads PIL at startup, and upgrading it
+# mid-session causes "cannot import name '_Ink' from 'PIL._typing'".
+# !pip install -Uq transformers trl peft bitsandbytes accelerate datasets
+#
+# ⚠ After this cell finishes: Runtime → Restart session, then continue
+#   from CELL 2 (do not re-run CELL 1).
 
 # ═══════════════════════════════════════════════════════════════
 # CELL 2: Mount Google Drive & Verify GPU
