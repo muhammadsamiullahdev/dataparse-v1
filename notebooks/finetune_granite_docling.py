@@ -247,6 +247,23 @@ print(f"  VRAM after LoRA: {torch.cuda.memory_allocated() / 1e9:.2f} GB")
 # ═══════════════════════════════════════════════════════════════
 from trl import SFTTrainer, SFTConfig
 
+# ── Safety: cast any remaining bf16 trainable params to fp16 ──
+# Granite-Docling stores weights in bf16. PEFT inherits that dtype for LoRA
+# adapters. But fp16=True enables PyTorch's GradScaler, which crashes on bf16
+# gradients. This loop ensures every trainable param is fp16.
+_n_cast = 0
+for _p in model.parameters():
+    if _p.requires_grad and _p.dtype == torch.bfloat16:
+        _p.data = _p.data.to(torch.float16)
+        _n_cast += 1
+if _n_cast:
+    print(f"  ⚠ Cast {_n_cast} trainable params bf16→fp16 (GradScaler fix)")
+
+# Verify: no bf16 grads will be produced
+_bf16_grad = [n for n, p in model.named_parameters()
+              if p.requires_grad and p.dtype == torch.bfloat16]
+assert not _bf16_grad, f"Still have bf16 trainable params: {_bf16_grad[:3]}"
+
 # Training configuration
 training_args = SFTConfig(
     output_dir=str(OUTPUT_DIR),
