@@ -222,12 +222,24 @@ peft_config = LoraConfig(
 )
 
 model = get_peft_model(model, peft_config)
+
+# Granite-Docling stores weights in bf16 → PEFT creates LoRA adapters in bf16.
+# But fp16=True enables PyTorch's GradScaler, which crashes on bf16 gradients:
+#   NotImplementedError: "_amp_foreach_non_finite_check_and_unscale_cuda" not implemented for 'BFloat16'
+# Fix: cast all trainable (LoRA) params to fp16.
+n_cast = 0
+for param in model.parameters():
+    if param.requires_grad and param.dtype == torch.bfloat16:
+        param.data = param.data.to(torch.float16)
+        n_cast += 1
+
 model.print_trainable_parameters()
 
 print(f"\n✓ LoRA adapters applied")
 print(f"  Rank: {LORA_R}")
 print(f"  Alpha: {LORA_ALPHA}")
 print(f"  Dropout: {LORA_DROPOUT}")
+print(f"  LoRA params cast bf16→fp16: {n_cast}")
 print(f"  VRAM after LoRA: {torch.cuda.memory_allocated() / 1e9:.2f} GB")
 
 # ═══════════════════════════════════════════════════════════════
