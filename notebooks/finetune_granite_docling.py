@@ -281,9 +281,14 @@ training_args = SFTConfig(
     lr_scheduler_type="cosine",
     optim="paged_adamw_8bit",
 
-    # Precision
-    fp16=True,
-    bf16=False,  # T4 doesn't support bf16
+    # Precision — do NOT use fp16=True here.
+    # fp16=True enables PyTorch's GradScaler, which crashes because
+    # gradient checkpointing recomputes through the model's bf16 layers,
+    # producing bf16 gradients the GradScaler can't handle.
+    # The model already computes in fp16 via bnb_4bit_compute_dtype,
+    # so training speed is barely affected.
+    fp16=False,
+    bf16=False,
 
     # Sequence length — None: our collator handles it; TRL must not truncate
     # (TRL ≥1.0 renamed max_seq_length → max_length)
@@ -361,7 +366,7 @@ import math
 _steps_per_epoch = math.ceil(math.ceil(len(train_dataset) / BATCH_SIZE) / GRADIENT_ACCUMULATION)
 print(f"  Planned optimizer steps: ~{_steps_per_epoch * NUM_EPOCHS} ({_steps_per_epoch}/epoch)")
 print(f"  Gradient checkpointing: ON")
-print(f"  Mixed precision: fp16")
+print(f"  Mixed precision: OFF (model computes in fp16 via bnb_4bit_compute_dtype)")
 print(f"\n🚀 Starting training...")
 print(f"   This will take approximately 45-90 minutes on a T4 GPU.\n")
 
