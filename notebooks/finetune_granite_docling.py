@@ -109,7 +109,7 @@ model = AutoModelForImageTextToText.from_pretrained(
     MODEL_ID,
     quantization_config=bnb_config,
     device_map="auto",
-    torch_dtype=torch.float16,
+    dtype=torch.float16,
 )
 
 processor = AutoProcessor.from_pretrained(MODEL_ID)
@@ -248,7 +248,7 @@ training_args = SFTConfig(
     # Optimizer
     learning_rate=LEARNING_RATE,
     weight_decay=WEIGHT_DECAY,
-    warmup_ratio=WARMUP_RATIO,
+    warmup_steps=WARMUP_RATIO,       # float in [0,1) = ratio of total steps (transformers ≥5 removed warmup_ratio)
     lr_scheduler_type="cosine",
     optim="paged_adamw_8bit",
 
@@ -256,8 +256,9 @@ training_args = SFTConfig(
     fp16=True,
     bf16=False,  # T4 doesn't support bf16
 
-    # Sequence length
-    max_seq_length=MAX_SEQ_LENGTH,
+    # Sequence length — None: our collator handles it; TRL must not truncate
+    # (TRL ≥1.0 renamed max_seq_length → max_length)
+    max_length=None,
     dataset_kwargs={"skip_prepare_dataset": True},
 
     # Logging & saving
@@ -327,7 +328,9 @@ trainer = SFTTrainer(
 )
 
 print(f"✓ Trainer initialized")
-print(f"  Total training steps: {trainer.state.max_steps if hasattr(trainer.state, 'max_steps') else 'TBD'}")
+import math
+_steps_per_epoch = math.ceil(math.ceil(len(train_dataset) / BATCH_SIZE) / GRADIENT_ACCUMULATION)
+print(f"  Planned optimizer steps: ~{_steps_per_epoch * NUM_EPOCHS} ({_steps_per_epoch}/epoch)")
 print(f"  Gradient checkpointing: ON")
 print(f"  Mixed precision: fp16")
 print(f"\n🚀 Starting training...")
