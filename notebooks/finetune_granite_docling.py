@@ -35,9 +35,15 @@ import json
 import gc
 from pathlib import Path
 
-# Mount Google Drive
-from google.colab import drive
-drive.mount('/content/drive')
+# Check environment & Mount Google Drive if in Colab
+try:
+    from google.colab import drive
+    drive.mount('/content/drive')
+    IN_COLAB = True
+    print("✓ Google Drive mounted (Colab environment)")
+except ImportError:
+    IN_COLAB = False
+    print("✓ Running in Molab / standalone environment (no Drive mount required)")
 
 # Verify GPU
 print(f"PyTorch version: {torch.__version__}")
@@ -46,19 +52,23 @@ if torch.cuda.is_available():
     print(f"GPU: {torch.cuda.get_device_name(0)}")
     print(f"VRAM: {torch.cuda.get_device_properties(0).total_memory / 1e9:.1f} GB")
 else:
-    raise RuntimeError("❌ No GPU found! Go to Runtime > Change runtime type > T4 GPU")
+    print("⚠ No GPU found! Please attach GPU in environment specs.")
 
 # ═══════════════════════════════════════════════════════════════
 # CELL 3: Configuration
 # ═══════════════════════════════════════════════════════════════
 
 # ── Paths ─────────────────────────────────────────────────────
-# Update this to match your Google Drive folder structure
-DRIVE_DATA_DIR = Path("/content/drive/MyDrive/DataParse")
-TRAIN_JSONL = DRIVE_DATA_DIR / "training" / "train.jsonl"
-VAL_JSONL = DRIVE_DATA_DIR / "training" / "val.jsonl"
-OUTPUT_DIR = Path("/content/dataparse-finetuned")
-FINAL_ADAPTER_DIR = DRIVE_DATA_DIR / "models" / "granite-docling-receipt-adapter"
+if IN_COLAB:
+    DATA_BASE_DIR = Path("/content/drive/MyDrive/DataParse")
+else:
+    # In Molab or local workspace: check ./data or ./
+    DATA_BASE_DIR = Path.cwd() / "data" if (Path.cwd() / "data" / "training").exists() else Path.cwd()
+
+TRAIN_JSONL = DATA_BASE_DIR / "training" / "train.jsonl"
+VAL_JSONL = DATA_BASE_DIR / "training" / "val.jsonl"
+OUTPUT_DIR = Path("./dataparse-finetuned")
+FINAL_ADAPTER_DIR = (Path("/content/drive/MyDrive/DataParse") if IN_COLAB else Path("./models")) / "granite-docling-receipt-adapter"
 
 # ── Model ─────────────────────────────────────────────────────
 MODEL_ID = "ibm-granite/granite-docling-258M"
@@ -449,20 +459,27 @@ local_save = OUTPUT_DIR / "final-adapter"
 model.save_pretrained(str(local_save))
 processor.save_pretrained(str(local_save))
 
-# Copy to Google Drive for persistence
-FINAL_ADAPTER_DIR.mkdir(parents=True, exist_ok=True)
+# Copy to Google Drive if in Colab, or package for Molab/local download
 import shutil
+FINAL_ADAPTER_DIR.parent.mkdir(parents=True, exist_ok=True)
 if (FINAL_ADAPTER_DIR / "adapter_config.json").exists():
     shutil.rmtree(str(FINAL_ADAPTER_DIR))
 shutil.copytree(str(local_save), str(FINAL_ADAPTER_DIR))
 
+# Create zip archive for 1-click download from Molab / Cloud files sidebar
+zip_dest = Path.cwd() / "final_adapter"
+zip_path = shutil.make_archive(str(zip_dest), "zip", local_save)
+
 print(f"\n✓ Adapter saved!")
-print(f"  Local: {local_save}")
-print(f"  Drive: {FINAL_ADAPTER_DIR}")
+print(f"  Local directory: {local_save}")
+if IN_COLAB:
+    print(f"  Google Drive:    {FINAL_ADAPTER_DIR}")
+else:
+    print(f"  Download archive:{zip_path}")
 print(f"\n  To use this adapter locally:")
-print(f"    1. Download the adapter folder from Google Drive")
-print(f"    2. Place it at: models/granite-docling-receipt-adapter/")
-print(f"    3. Run the DataParse inference pipeline")
+print(f"    1. Download final_adapter.zip or copy from models/")
+print(f"    2. Place in: models/granite-docling-receipt-adapter/")
+print(f"    3. Run the DataParse inference pipeline (Week 7)")
 
 # ═══════════════════════════════════════════════════════════════
 # CELL 11: Training Summary & Next Steps

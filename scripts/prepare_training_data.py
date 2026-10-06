@@ -201,8 +201,7 @@ def main():
     print(f"\n{BOLD}{'─' * 60}{RESET}")
     print(f"  {GREEN}{BOLD}Training data ready!{RESET}")
     print(f"  Output: {OUTPUT_DIR}")
-    print(f"  Files: train.jsonl, val.jsonl, test.jsonl")
-    print(f"  {CYAN}Upload these + images to Colab for Week 6 fine-tuning.{RESET}\n")
+    print(f"  {CYAN}Package for Molab via: python scripts/prepare_molab_upload.py{RESET}\n")
 
 
 if __name__ == "__main__":

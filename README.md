@@ -50,7 +50,7 @@ python scripts/verify_setup.py
 
 ## Development Environment
 - **Local:** MacBook Pro M1 + Antigravity IDE
-- **Training:** Google Colab (free tier, T4 GPU)
+- **Training:** Molab ([molab.marimo.io](https://molab.marimo.io)) — NVIDIA RTX Pro 6000 (Blackwell 96GB GPU, native BFloat16)
 - **Python:** 3.11+ with `python -m venv`
 
 ## Success Metrics (99/5/3 Target)
