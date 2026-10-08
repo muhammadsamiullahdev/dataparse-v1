@@ -68,24 +68,25 @@ def _(Path, mo, zipfile):
     workspace_dir = Path.cwd()
     data_dir = workspace_dir / "data"
 
+    # Supported zip archives
     zip_candidates = [
+        workspace_dir / "dataparse_jsonl.zip",
         workspace_dir / "molab_upload.zip",
         workspace_dir / "colab_upload.zip",
+        Path("/workspace/dataparse_jsonl.zip"),
         Path("/workspace/molab_upload.zip"),
         Path("/workspace/colab_upload.zip"),
     ]
 
-    extracted = False
     for z in zip_candidates:
         if z.exists() and not (data_dir / "training" / "train.jsonl").exists():
-            print(f"📦 Found upload archive at {z}. Extracting to {workspace_dir}...")
+            print(f"📦 Found archive at {z}. Extracting to {workspace_dir}...")
             with zipfile.ZipFile(z, "r") as zip_ref:
                 zip_ref.extractall(workspace_dir)
-            extracted = True
             print("✓ Archive extracted successfully!")
             break
 
-    # Locate training files
+    # Locate training JSONL files
     train_jsonl_cands = [
         data_dir / "training" / "train.jsonl",
         workspace_dir / "training" / "train.jsonl",
@@ -100,13 +101,46 @@ def _(Path, mo, zipfile):
     TRAIN_JSONL = next((p for p in train_jsonl_cands if p.exists()), None)
     VAL_JSONL = next((p for p in val_jsonl_cands if p.exists()), None)
 
+    # If JSONL files are loaded, check if raw images exist. If not, auto-download from Hugging Face!
+    cord_sample_dir = data_dir / "raw" / "cord" / "train" / "images"
+    sroie_sample_dir = data_dir / "raw" / "sroie" / "train" / "images"
+    need_images = not cord_sample_dir.exists() or len(list(cord_sample_dir.glob("*.png"))) == 0
+
+    if TRAIN_JSONL and need_images:
+        print("📥 Raw images not found locally. Auto-fetching CORD & SROIE from Hugging Face...")
+        from datasets import load_dataset
+
+        print("  Downloading CORD v2 images from Hugging Face...")
+        ds_cord = load_dataset("naver-clova-ix/cord-v2")
+        for split_name, split_data in ds_cord.items():
+            out_d = data_dir / "raw" / "cord" / split_name / "images"
+            out_d.mkdir(parents=True, exist_ok=True)
+            for idx, sample in enumerate(split_data):
+                sample["image"].save(out_d / f"cord_{split_name}_{idx:04d}.png")
+        print("  ✓ CORD v2 images ready")
+
+        print("  Downloading SROIE images from Hugging Face...")
+        ds_sroie = load_dataset("rth/sroie-2019-v2")
+        for split_name, split_data in ds_sroie.items():
+            out_d = data_dir / "raw" / "sroie" / split_name / "images"
+            out_d.mkdir(parents=True, exist_ok=True)
+            for idx, sample in enumerate(split_data):
+                sample["image"].save(out_d / f"sroie_{split_name}_{idx:04d}.png")
+        print("  ✓ SROIE images ready")
+
     if TRAIN_JSONL and VAL_JSONL:
-        data_status = f"✅ Data found!\n- Train: `{TRAIN_JSONL}`\n- Val: `{VAL_JSONL}`"
+        data_status = f"✅ Data ready!\n- Train: `{TRAIN_JSONL}`\n- Val: `{VAL_JSONL}`\n- Images: `{data_dir / 'raw'}`"
     else:
         data_status = (
             "⚠️ **Data not found yet.**\n\n"
-            "Please drag and drop `molab_upload.zip` into the Files sidebar on the left.\n"
-            "Once uploaded, re-run this cell to extract it automatically."
+            "**Recommended (Instant 110 KB upload):**\n"
+            "1. Upload `data/dataparse_jsonl.zip` into the Files sidebar (only 110 KB, bypasses Molab's 100 MB limit!).\n"
+            "2. Re-run this cell — it will auto-fetch the receipt images from Hugging Face in ~45 seconds.\n\n"
+            "**Alternative (Google Drive):**\n"
+            "Upload `molab_upload.zip` to Google Drive, then run:\n"
+            "```python\n"
+            "import gdown; gdown.download('YOUR_GDRIVE_SHARE_LINK', 'molab_upload.zip', fuzzy=True)\n"
+            "```"
         )
 
     mo.md(data_status)

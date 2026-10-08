@@ -16,6 +16,7 @@ data/raw/
 data/processed/
 data/augmented/
 data/colab_upload.zip
+data/*_staging/
 *.zip
 storage/
 

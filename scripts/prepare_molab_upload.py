@@ -114,8 +114,20 @@ def main():
 
     print(f"    {GREEN}✓{RESET} Copied {copied} images into staging/data/")
 
-    # 3. Create zip archive
-    print(f"\n{CYAN}  Creating zip archive ({OUTPUT_ZIP}.zip)...{RESET}")
+    # 3. Create lightweight JSONL archive (only ~110 KB - perfect for direct Molab browser upload)
+    print(f"\n{CYAN}  Creating lightweight JSONL package (data/dataparse_jsonl.zip)...{RESET}")
+    jsonl_zip_path = DATA_DIR / "dataparse_jsonl.zip"
+    import zipfile
+    with zipfile.ZipFile(jsonl_zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for jsonl_file in ["train.jsonl", "val.jsonl", "test.jsonl"]:
+            src_f = training_staging / jsonl_file
+            if src_f.exists():
+                zf.write(src_f, arcname=f"data/training/{jsonl_file}")
+    jsonl_size_kb = jsonl_zip_path.stat().st_size / 1024
+    print(f"    {GREEN}✓{RESET} Created: {jsonl_zip_path} ({jsonl_size_kb:.1f} KB)")
+
+    # 4. Create full archive with images
+    print(f"\n{CYAN}  Creating full archive with images ({OUTPUT_ZIP}.zip)...{RESET}")
     zip_path = shutil.make_archive(
         str(OUTPUT_ZIP), "zip", staging_dir
     )
@@ -123,17 +135,20 @@ def main():
     print(f"    {GREEN}✓{RESET} Created: {zip_path}")
     print(f"    Size: {zip_size_mb:.1f} MB")
 
-    # 4. Cleanup staging
+    # 5. Cleanup staging
     shutil.rmtree(staging_dir)
 
     print(f"\n{BOLD}{'─' * 60}{RESET}")
-    print(f"  {GREEN}{BOLD}Molab package ready!{RESET}")
-    print(f"\n  {BOLD}How to use with Molab (https://molab.marimo.io):{RESET}")
-    print(f"  1. Go to https://molab.marimo.io/notebooks")
-    print(f"  2. Click 'Specs' in top bar -> Attach NVIDIA RTX Pro 6000 (Blackwell 96GB GPU)")
-    print(f"  3. Open/Upload notebooks/finetune_granite_docling_marimo.py")
-    print(f"  4. Upload {Path(zip_path).name} into the Files sidebar")
-    print(f"  5. Run the cells in order — fine-tuning takes ~10-15 mins with native bf16!\n")
+    print(f"  {GREEN}{BOLD}Molab packages ready!{RESET}")
+    print(f"\n  {BOLD}Choose your preferred Molab upload method:{RESET}")
+    print(f"  {CYAN}Option A (Recommended — Direct 1-Click Upload):{RESET}")
+    print(f"    1. Upload {BOLD}data/dataparse_jsonl.zip{RESET} ({jsonl_size_kb:.1f} KB) to Molab Files sidebar.")
+    print(f"       -> Avoids Molab's 100 MB browser limit completely!")
+    print(f"    2. The notebook will automatically download the raw CORD & SROIE images")
+    print(f"       directly from Hugging Face in ~45 seconds inside Molab.")
+    print(f"\n  {CYAN}Option B (Google Drive Cloud Download):{RESET}")
+    print(f"    1. Upload {BOLD}data/molab_upload.zip{RESET} to Google Drive.")
+    print(f"    2. Use the Drive link in the Molab notebook to download via gdown in ~20s.")
 
 
 if __name__ == "__main__":
