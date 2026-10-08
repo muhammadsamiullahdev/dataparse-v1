@@ -1,3 +1,18 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "marimo>=0.25.0",
+#     "torch>=2.2.0",
+#     "transformers>=4.48.0",
+#     "trl>=0.14.0",
+#     "peft>=0.13.0",
+#     "accelerate>=1.1.0",
+#     "bitsandbytes>=0.44.0",
+#     "datasets>=3.0.0",
+#     "pillow>=10.0.0",
+# ]
+# ///
+
 import marimo
 
 __generated_with = "0.25.1"
@@ -18,99 +33,134 @@ def _():
 def _(mo):
     mo.md(r"""
     # 🧾 DataParse — Granite-Docling-258M Fine-Tuning
-    ### Cloud Training on **Molab** (`https://molab.marimo.io`)
+    ### High-Performance Cloud Training on **Molab** (`https://molab.marimo.io`)
 
-    > **Why Molab?**
+    > **Why Molab for Fine-Tuning?**
     > - **NVIDIA RTX Pro 6000 Blackwell GPU** with **96 GB VRAM** (free tier).
-    > - **Native BFloat16 hardware support** — eliminates PyTorch GradScaler crashes seen on legacy Colab T4 GPUs.
-    > - **12-hour session duration** with 90-minute inactivity limit (no sudden runtime disconnects).
-    > - **`uv`-powered package manager** for fast startup.
+    > - **Native BFloat16 hardware support** — completely eliminates PyTorch GradScaler crashes seen on legacy Colab T4 GPUs.
+    > - **12-hour continuous execution** with 90-minute inactivity limit (no sudden runtime disconnects).
+    > - **`uv`-powered package management** for instant container startup.
 
     ---
-    ### 📋 Quick Setup Checklist
-    1. In Molab header: Click **Specs** ➔ Select **NVIDIA RTX Pro 6000** (Blackwell GPU).
-    2. In the **Files sidebar** (left): Drag & drop `molab_upload.zip` (generated via `python scripts/prepare_molab_upload.py`).
-    3. Run the cells below sequentially.
+    ### 📋 Setup Checklist
+    1. In Molab header: Click **Specs** ➔ Select **NVIDIA RTX Pro 6000** (Blackwell 96GB GPU).
+    2. Ensure `colab_upload.zip` (or `molab_upload.zip` / `dataparse_jsonl.zip`) is present in the Files sidebar.
+    3. Run the cells sequentially (**Runtime ➔ Run All**).
     """)
     return
 
 
 @app.cell
 def _():
-    import os
-    import sys
     import json
     import math
+    import os
     import shutil
+    import sys
     import zipfile
     from pathlib import Path
     import torch
     from PIL import Image
 
-    print(f"PyTorch version: {torch.__version__}")
-    print(f"CUDA available: {torch.cuda.is_available()}")
+    # ── Verify Environment & GPU ─────────────────────────────────
+    print("=" * 60)
+    print("  DataParse — Molab Environment Verification")
+    print("=" * 60)
+    print(f"  Python  : {sys.version.split()[0]}")
+    print(f"  PyTorch : {torch.__version__}")
+    print(f"  CUDA    : {torch.cuda.is_available()}")
 
     if torch.cuda.is_available():
         gpu_name = torch.cuda.get_device_name(0)
         vram_gb = torch.cuda.get_device_properties(0).total_memory / 1e9
         bf16_ok = torch.cuda.is_bf16_supported()
-        print(f"✓ GPU: {gpu_name}")
-        print(f"✓ VRAM: {vram_gb:.1f} GB")
-        print(f"✓ Hardware BFloat16 support: {bf16_ok}")
+        print(f"  ✓ GPU   : {gpu_name}")
+        print(f"  ✓ VRAM  : {vram_gb:.1f} GB")
+        print(f"  ✓ BF16  : {'Native hardware support' if bf16_ok else 'Not supported'}")
     else:
-        print("⚠ WARNING: Running on CPU. Please attach GPU via 'Specs' in Molab top bar.")
-    return Image, Path, json, math, shutil, torch, zipfile
+        print("  ⚠ WARNING: Running on CPU. Attach GPU via Specs ➔ NVIDIA RTX Pro 6000.")
+
+    print("=" * 60)
+    return Image, Path, json, math, os, shutil, sys, torch, zipfile
 
 
 @app.cell
-def _(Path, mo, zipfile):
-    # Auto-extract dataset if uploaded as zip to Molab workspace
+def _(Path, json, mo, shutil, zipfile):
+    # ── Auto-Extract Data & Remap Paths ───────────────────────────
     workspace_dir = Path.cwd()
     data_dir = workspace_dir / "data"
 
-    # Supported zip archives
-    zip_candidates = [
-        workspace_dir / "dataparse_jsonl.zip",
-        workspace_dir / "molab_upload.zip",
-        workspace_dir / "colab_upload.zip",
-        Path("/workspace/dataparse_jsonl.zip"),
-        Path("/workspace/molab_upload.zip"),
-        Path("/workspace/colab_upload.zip"),
+    search_roots = [workspace_dir, Path("/workspace")]
+    zip_names = [
+        "colab_upload.zip",
+        "molab_upload.zip",
+        "dataparse_jsonl.zip",
     ]
 
-    for z in zip_candidates:
-        if z.exists() and not (data_dir / "training" / "train.jsonl").exists():
-            print(f"📦 Found archive at {z}. Extracting to {workspace_dir}...")
-            with zipfile.ZipFile(z, "r") as zip_ref:
-                zip_ref.extractall(workspace_dir)
-            print("✓ Archive extracted successfully!")
-            break
+    def _find_zip():
+        for root in search_roots:
+            for name in zip_names:
+                cand = root / name
+                if cand.exists():
+                    return cand
+        return None
 
-    # Locate training JSONL files
-    train_jsonl_cands = [
+    def _extract_and_normalize(zip_path: Path):
+        print(f"📦 Extracting {zip_path.name} to {workspace_dir}...")
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            zf.extractall(workspace_dir)
+        print("   ✓ Extracted successfully")
+
+        # If extracted from colab_upload.zip:
+        # 1. training/ sits at root; normalize to data/training/
+        # 2. paths inside JSONL point to /content/drive/MyDrive/DataParse/...
+        colab_training = workspace_dir / "training"
+        target_training = data_dir / "training"
+        target_training.mkdir(parents=True, exist_ok=True)
+
+        if colab_training.exists() and colab_training != target_training:
+            for jsonl_name in ["train.jsonl", "val.jsonl", "test.jsonl"]:
+                src_f = colab_training / jsonl_name
+                dst_f = target_training / jsonl_name
+                if src_f.exists():
+                    shutil.copy2(src_f, dst_f)
+            print("   ✓ Normalized training directory into data/training/")
+
+    # Extract if training data is not yet found
+    train_target = data_dir / "training" / "train.jsonl"
+    val_target = data_dir / "training" / "val.jsonl"
+
+    if not train_target.exists():
+        found_zip = _find_zip()
+        if found_zip:
+            _extract_and_normalize(found_zip)
+
+    # Locate train and val JSONL files across candidates
+    train_cands = [
         data_dir / "training" / "train.jsonl",
         workspace_dir / "training" / "train.jsonl",
         Path("/workspace/data/training/train.jsonl"),
+        Path("/workspace/training/train.jsonl"),
     ]
-    val_jsonl_cands = [
+    val_cands = [
         data_dir / "training" / "val.jsonl",
         workspace_dir / "training" / "val.jsonl",
         Path("/workspace/data/training/val.jsonl"),
+        Path("/workspace/training/val.jsonl"),
     ]
 
-    TRAIN_JSONL = next((p for p in train_jsonl_cands if p.exists()), None)
-    VAL_JSONL = next((p for p in val_jsonl_cands if p.exists()), None)
+    TRAIN_JSONL = next((p for p in train_cands if p.exists()), None)
+    VAL_JSONL = next((p for p in val_cands if p.exists()), None)
 
-    # If JSONL files are loaded, check if raw images exist. If not, auto-download from Hugging Face!
-    cord_sample_dir = data_dir / "raw" / "cord" / "train" / "images"
-    sroie_sample_dir = data_dir / "raw" / "sroie" / "train" / "images"
-    need_images = not cord_sample_dir.exists() or len(list(cord_sample_dir.glob("*.png"))) == 0
+    # If JSONL exists but raw receipt images are missing, auto-fetch from Hugging Face
+    cord_img_dir = data_dir / "raw" / "cord" / "train" / "images"
+    need_images = not cord_img_dir.exists() or len(list(cord_img_dir.glob("*.png"))) == 0
 
     if TRAIN_JSONL and need_images:
-        print("📥 Raw images not found locally. Auto-fetching CORD & SROIE from Hugging Face...")
+        print("\n📥 Raw images not found locally. Auto-fetching CORD & SROIE from Hugging Face...")
         from datasets import load_dataset
 
-        print("  Downloading CORD v2 images from Hugging Face...")
+        print("  Downloading CORD v2 images...")
         ds_cord = load_dataset("naver-clova-ix/cord-v2")
         for split_name, split_data in ds_cord.items():
             out_d = data_dir / "raw" / "cord" / split_name / "images"
@@ -119,7 +169,7 @@ def _(Path, mo, zipfile):
                 sample["image"].save(out_d / f"cord_{split_name}_{idx:04d}.png")
         print("  ✓ CORD v2 images ready")
 
-        print("  Downloading SROIE images from Hugging Face...")
+        print("  Downloading SROIE images...")
         ds_sroie = load_dataset("rth/sroie-2019-v2")
         for split_name, split_data in ds_sroie.items():
             out_d = data_dir / "raw" / "sroie" / split_name / "images"
@@ -129,21 +179,22 @@ def _(Path, mo, zipfile):
         print("  ✓ SROIE images ready")
 
     if TRAIN_JSONL and VAL_JSONL:
-        data_status = f"✅ Data ready!\n- Train: `{TRAIN_JSONL}`\n- Val: `{VAL_JSONL}`\n- Images: `{data_dir / 'raw'}`"
+        n_train = sum(1 for _ in open(TRAIN_JSONL))
+        n_val = sum(1 for _ in open(VAL_JSONL))
+        status_md = (
+            f"✅ **Data Ready!**\n\n"
+            f"- **Train Dataset:** `{TRAIN_JSONL}` ({n_train} samples)\n"
+            f"- **Validation Dataset:** `{VAL_JSONL}` ({n_val} samples)\n"
+            f"- **Images Location:** `{data_dir / 'raw'}`"
+        )
     else:
-        data_status = (
-            "⚠️ **Data not found yet.**\n\n"
-            "**Recommended (Instant 110 KB upload):**\n"
-            "1. Upload `data/dataparse_jsonl.zip` into the Files sidebar (only 110 KB, bypasses Molab's 100 MB limit!).\n"
-            "2. Re-run this cell — it will auto-fetch the receipt images from Hugging Face in ~45 seconds.\n\n"
-            "**Alternative (Google Drive):**\n"
-            "Upload `molab_upload.zip` to Google Drive, then run:\n"
-            "```python\n"
-            "import gdown; gdown.download('YOUR_GDRIVE_SHARE_LINK', 'molab_upload.zip', fuzzy=True)\n"
-            "```"
+        status_md = (
+            "⚠️ **Dataset archive not found.**\n\n"
+            "Please ensure `colab_upload.zip` or `molab_upload.zip` is in the Files sidebar, "
+            "then re-run this cell."
         )
 
-    mo.md(data_status)
+    mo.md(status_md)
     return TRAIN_JSONL, VAL_JSONL, workspace_dir
 
 
@@ -155,13 +206,13 @@ def _(workspace_dir):
     FINAL_ADAPTER_DIR = workspace_dir / "models" / "granite-docling-receipt-adapter"
 
     # Training parameters
-    # With RTX Pro 6000 (96 GB VRAM), we can train with larger batch size and faster accumulation!
+    # On NVIDIA RTX Pro 6000 (96 GB VRAM), batch size 4 runs with massive throughput!
     NUM_EPOCHS = 3
-    BATCH_SIZE = 4                  # Higher batch size on 96GB GPU
+    BATCH_SIZE = 4                  # Per-device batch size
     GRADIENT_ACCUMULATION = 4       # Effective batch size = 4 * 4 = 16
     LEARNING_RATE = 2e-4
     MAX_SEQ_LENGTH = 2048
-    IMAGE_LONGEST_EDGE = 1536       # High fidelity receipt resolution
+    IMAGE_LONGEST_EDGE = 1536       # High fidelity receipt image resolution
     WARMUP_RATIO = 0.05
     WEIGHT_DECAY = 0.01
     LOGGING_STEPS = 20
@@ -172,14 +223,14 @@ def _(workspace_dir):
     LORA_ALPHA = 32
     LORA_DROPOUT = 0.05
 
-    # With 96GB VRAM, we can run native BFloat16 without aggressive 4-bit quant,
-    # or use 4-bit QLoRA if desired. Setting USE_4BIT = False gives full 16-bit fidelity!
+    # 96 GB VRAM allows training in native BFloat16 with zero quantization degradation!
     USE_4BIT = False
 
     print("✓ Hyperparameters configured:")
     print(f"  Model ID: {MODEL_ID}")
-    print(f"  Batch size: {BATCH_SIZE} (Effective: {BATCH_SIZE * GRADIENT_ACCUMULATION})")
-    print(f"  Native BFloat16 training: {'Yes (Full LoRA)' if not USE_4BIT else '4-bit QLoRA'}")
+    print(f"  Batch size: {BATCH_SIZE} (Effective batch: {BATCH_SIZE * GRADIENT_ACCUMULATION})")
+    print(f"  Epochs: {NUM_EPOCHS}, Learning rate: {LEARNING_RATE}")
+    print(f"  Precision: {'Native BFloat16 (Full LoRA)' if not USE_4BIT else '4-bit QLoRA'}")
     return (
         BATCH_SIZE,
         FINAL_ADAPTER_DIR,
@@ -190,6 +241,7 @@ def _(workspace_dir):
         LORA_ALPHA,
         LORA_DROPOUT,
         LORA_R,
+        MAX_SEQ_LENGTH,
         MODEL_ID,
         NUM_EPOCHS,
         OUTPUT_DIR,
@@ -242,12 +294,11 @@ def _(Path, TRAIN_JSONL, VAL_JSONL, json):
     from datasets import Dataset
 
     def resolve_image_path(raw_path_str: str) -> str | None:
-        """Resolve image path across absolute, relative, or staged layouts."""
+        """Resolve image path across absolute, relative, or Colab-staged layouts."""
         p = Path(raw_path_str)
-        if p.exists():
+        if p.is_absolute() and p.exists():
             return str(p)
 
-        # Check relative to cwd or /workspace
         cwd = Path.cwd()
         candidates = [
             cwd / raw_path_str,
@@ -256,17 +307,18 @@ def _(Path, TRAIN_JSONL, VAL_JSONL, json):
             Path("/workspace/data") / raw_path_str,
         ]
 
-        # Check by relative suffix (e.g. data/raw/... or raw/...)
+        # Extract "data/raw/..." or "raw/..." suffix from any Colab/local path
         parts = p.parts
-        if "raw" in parts:
-            idx = parts.index("raw")
-            rel_from_raw = Path(*parts[idx:])
-            candidates.extend([
-                cwd / rel_from_raw,
-                cwd / "data" / rel_from_raw,
-                Path("/workspace") / rel_from_raw,
-                Path("/workspace/data") / rel_from_raw,
-            ])
+        for anchor in ("raw", "data"):
+            if anchor in parts:
+                idx = parts.index(anchor)
+                rel = Path(*parts[idx:])
+                candidates.extend([
+                    cwd / rel,
+                    cwd / "data" / rel,
+                    Path("/workspace") / rel,
+                    Path("/workspace/data") / rel,
+                ])
 
         for cand in candidates:
             if cand.exists():
@@ -278,6 +330,8 @@ def _(Path, TRAIN_JSONL, VAL_JSONL, json):
         samples, missing = [], []
         with open(jsonl_path) as f:
             for line in f:
+                if not line.strip():
+                    continue
                 raw = json.loads(line)
                 resolved = resolve_image_path(raw["image_path"])
                 if not resolved:
@@ -372,7 +426,9 @@ def _(
     train_dataset,
     val_dataset,
 ):
-    # Ensure transformers recognizes installed accelerate (clears stale in-memory @lru_cache)
+    # ── CRITICAL MOLAB FIX: Clear stale @lru_cache in transformers ──
+    # In interactive runtimes, transformers caches `is_accelerate_available` with @lru_cache.
+    # We clear the cache and monkeypatch it to True so SFTConfig initializes cleanly.
     import transformers.training_args
     import transformers.utils
     import transformers.utils.import_utils
@@ -397,7 +453,7 @@ def _(
         weight_decay=WEIGHT_DECAY,
         warmup_steps=WARMUP_RATIO,
         lr_scheduler_type="cosine",
-        optim="adamw_torch" if not torch.cuda.is_available() else "adamw_bnb_8bit" if False else "adamw_torch",
+        optim="adamw_torch",
         bf16=torch.cuda.is_available() and torch.cuda.is_bf16_supported(),
         fp16=False,
         max_length=None,
