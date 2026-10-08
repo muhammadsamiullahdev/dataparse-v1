@@ -372,6 +372,18 @@ def _(
     train_dataset,
     val_dataset,
 ):
+    # Ensure transformers recognizes installed accelerate (clears stale in-memory @lru_cache)
+    import transformers.training_args
+    import transformers.utils
+    import transformers.utils.import_utils
+
+    for _mod in [transformers.utils.import_utils, transformers.utils, transformers.training_args]:
+        if hasattr(_mod, "is_accelerate_available"):
+            _fn = getattr(_mod, "is_accelerate_available")
+            if hasattr(_fn, "cache_clear"):
+                _fn.cache_clear()
+            setattr(_mod, "is_accelerate_available", lambda *a, **kw: True)
+
     from trl import SFTTrainer, SFTConfig
 
     # With Blackwell GPU, bf16 is fully native in hardware! No GradScaler conflicts!
