@@ -186,17 +186,6 @@ The saved MoLab validation report describes a 447-sample run and records 446/447
 
 The reported grand-total match rate means DataParse v1 should retain human oversight. Current local storage, SQLite, in-process background job tracking, and unauthenticated audit operator IDs are prototype choices. Before real deployment, add authentication and role-based access, secure file handling, durable jobs, managed storage, migrations, monitoring, retention controls and a new independently documented evaluation.
 
-## Development checks
-
-`progress_log.md` records the project's implementation and earlier backend/frontend/mobile build checks. Consult it for historical development status; those recorded checks are not a claim that every supported device configuration was freshly rebuilt from this checkout.
-
 ## License and model/data notes
 
 No open-source license is declared for this repository yet. The Qwen base model, OCR/runtime dependencies and source datasets may each have separate terms. Review their upstream terms before redistributing weights or datasets or using DataParse commercially.
-
-## Project documents
-
-- [FYP defence presentation](presentations/DataParse_Project_Presentation.pptx)
-- [Architecture specification](DataParse_Hybrid_Project_Specification.md)
-- [Progress log](progress_log.md)
-- [Defence Q&A guide](DEFENSE_QA_GUIDE.md)
