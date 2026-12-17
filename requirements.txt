@@ -14,8 +14,11 @@ sentencepiece>=0.1.99
 Pillow>=10.0.0
 
 # ============================================================
-# Image Preprocessing
+# OCR & Image Preprocessing
 # ============================================================
+rapidocr-onnxruntime>=1.3.0
+onnxruntime>=1.17.0
+pytesseract>=0.3.10
 opencv-python-headless>=4.8.0
 numpy>=1.24.0
 

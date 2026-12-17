@@ -1,0 +1,13 @@
+{
+  "name": "dataparse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DataParse: Intelligent Receipt & Invoice Processor",
+  "scripts": {
+    "dev": "./run.sh",
+    "start": "./run.sh",
+    "backend": ".venv/bin/uvicorn src.api.main:app --host 127.0.0.1 --port 8000",
+    "frontend": "npm --prefix frontend run dev"
+  }
+}
+

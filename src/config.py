@@ -37,9 +37,9 @@ DATABASE_URL = f"sqlite:///{DATABASE_DIR / 'dataparse.db'}"
 # ============================================================
 # Model Configuration
 # ============================================================
-MODEL_NAME = "ibm-granite/granite-docling-258M"  # Base model on HuggingFace
+MODEL_NAME = "Qwen/Qwen2.5-1.5B-Instruct"  # Base model on HuggingFace
 MODEL_REVISION = "main"
-MAX_NEW_TOKENS = 4096
+MAX_NEW_TOKENS = 512
 CONFIDENCE_THRESHOLD = 0.85  # Below this → route to audit queue
 
 # ============================================================

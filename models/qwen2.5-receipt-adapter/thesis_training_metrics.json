@@ -1,0 +1,12 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "method": "QLoRA (4-bit NF4)",
+  "lora_rank": 16,
+  "lora_alpha": 32,
+  "train_samples": 1421,
+  "validation_samples": 447,
+  "final_train_loss": 0.3551913022994995,
+  "final_val_loss": 0.23206715285778046,
+  "test_json_validity_pct": 100.0,
+  "average_inference_latency_ms": 6682.12
+}

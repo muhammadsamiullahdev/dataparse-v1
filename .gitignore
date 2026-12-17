@@ -53,6 +53,66 @@ node_modules/
 .next/
 out/
 
+# Database
+database/*.db
+database/*.sqlite3
+
+# Testing & Cache
+.pytest_cache/
+.coverage
+htmlcov/
+
 # Misc
 *.log
 *.tmp
+
+# Local credentials and machine-specific configuration
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+mobile/ios/.xcode.env.local
+mobile/ios/Pods/
+mobile/ios/build/
+mobile/ios/DerivedData/
+mobile/ios/**/xcuserdata/
+mobile/ios/**/*.xcuserstate
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/**/build/
+mobile/.expo/
+mobile/.turbo/
+
+# JavaScript and Python generated files
+**/node_modules/
+**/.next/
+**/out/
+**/coverage/
+**/*.tsbuildinfo
+**/__pycache__/
+.venv/
+venv/
+
+# Local datasets and runtime artifacts
+data/processed/
+data/augmented/
+data/*_staging/
+data/llm_dataset/dataparse_llm_data.zip
+database/
+storage/
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated presentations and report exports
+presentations/.build/
+reports/*.docx
+reports/*.pdf
+
+# The small project adapter is intentionally versioned; omit other large weights.
+!models/qwen2.5-receipt-adapter/adapter_model.safetensors
+
+# Local assistant-generated artifacts
+.codex-finalizer/
