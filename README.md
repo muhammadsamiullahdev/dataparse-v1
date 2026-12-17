@@ -6,11 +6,9 @@
 
 ## Demo
 
-**[Watch the DataParse v1 demo video (MP4)](demo/assets/dataparse-v1-demo.mp4)**
+[![DataParse running on the iPhone 17 Simulator](demo/assets/dataparse-v1-preview.gif)](demo/assets/dataparse-v1-demo.mp4)
 
-<video controls width="100%" src="https://github.com/muhammadsamiullahdev/dataparse-v1/raw/refs/heads/main/demo/assets/dataparse-v1-demo.mp4">
-  Your browser cannot play the embedded video. [Open the MP4](demo/assets/dataparse-v1-demo.mp4).
-</video>
+**[Watch the full DataParse v1 demo video (MP4)](demo/assets/dataparse-v1-demo.mp4)**
 
 The walkthrough demonstrates document upload, extraction, financial verification, the audit/review flow, corrections and exports. Sample data shown in the demo is for demonstration purposes.
 
